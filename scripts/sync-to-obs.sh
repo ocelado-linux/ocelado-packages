@@ -11,11 +11,33 @@ OBS_PROJECT="${OBS_PROJECT:-home:Luthenis:ogc-handheld}"
 OBS_API="${OBS_API:-https://api.opensuse.org}"
 
 # Packages whose sources live here. Not synced:
-#   kernel-ogc, kernel-tkg, jupiter-hw-support, steam-jupiter-bootstrap
+#   jupiter-hw-support, steam-jupiter-bootstrap
 #       updated on OBS by ocelado-linux/ogc-kernel-updater-obs
 #   ocelado-installer   branch of openSUSE:Factory/agama-installer (_link)
 #   ogc-handheld-image  build disabled, replaced by the installer
-SYNCED="deckifier ocelado-agama ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
+SYNCED="deckifier kernel-ogc kernel-tkg ocelado-agama ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
+
+# Kernels: the spec body comes from here, but the updater
+# (ogc-kernel-updater-obs) owns the version lines, the _service and the
+# source tarballs on OBS. Those are kept as they are on OBS.
+UPDATER_OWNED_FILES="_service"
+VERSION_LINES='^(Version:|%define[[:space:]]+(ogcrev|tkgrel|tkgcommit)[[:space:]])'
+
+# Copy spec $1 (this repo) to $2 (OBS checkout), keeping the version lines
+# of $2.
+merge_spec() {
+    python3 -I - "$1" "$2" "$VERSION_LINES" <<'PY'
+import re, sys
+src, dst = sys.argv[1], sys.argv[2]
+pattern = re.compile(sys.argv[3].replace("[[:space:]]", r"\s"))
+def key(line):
+    m = pattern.match(line)
+    return " ".join(line.split()[:2]) if m and line.startswith("%define") else (line.split(":")[0] if m else None)
+obs = {key(l): l for l in open(dst).read().splitlines(True) if key(l)}
+out = [obs.get(key(l), l) if key(l) else l for l in open(src).read().splitlines(True)]
+open(dst + ".new", "w").write("".join(out))
+PY
+}
 
 cd "$(dirname "$0")/.."
 pkgs="${*:-$SYNCED}"
@@ -35,6 +57,19 @@ for p in $pkgs; do
     for f in "$p"/*; do
         [ -f "$f" ] || continue
         b="$(basename "$f")"
+        case "$p" in kernel-*)
+            if grep -qw -- "$b" <<<"$UPDATER_OWNED_FILES"; then continue; fi
+            if [[ "$b" == *.spec && -e "$work/pkg/$b" ]]; then
+                merge_spec "$f" "$work/pkg/$b"
+                if cmp -s "$work/pkg/$b.new" "$work/pkg/$b"; then
+                    rm -f "$work/pkg/$b.new"
+                else
+                    mv "$work/pkg/$b.new" "$work/pkg/$b"
+                    echo "   changed  $b (version lines kept from OBS)"
+                fi
+                continue
+            fi
+        esac
         if [ ! -e "$work/pkg/$b" ]; then
             cp "$f" "$work/pkg/$b"; (cd "$work/pkg" && osc add "$b" >/dev/null)
             echo "   new      $b"

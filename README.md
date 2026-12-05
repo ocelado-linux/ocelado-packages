@@ -36,8 +36,11 @@ Edit the package folder here and push to `main`. The workflow
 (`scripts/sync-to-obs.sh`), which rebuilds them. To resend packages by hand:
 Actions → *Sync packages to OBS* → **Run workflow** (empty = all).
 
-Synced: `deckifier`, `ocelado-agama`, `ocelado-plasma-fixes`, `ocelado-release`,
-`patterns-ogc-handheld`, `plymouth-theme-ibm`. The sync only adds and updates
+Synced: `deckifier`, `kernel-ogc`, `kernel-tkg`, `ocelado-agama`,
+`ocelado-plasma-fixes`, `ocelado-release`, `patterns-ogc-handheld`,
+`plymouth-theme-ibm`. For the kernels only the spec body comes from here: the
+version lines, `_service` and source tarballs stay as the updater left them on
+OBS. The sync only adds and updates
 files; to delete a file, also delete it on OBS.
 
 Needs the secrets `OBS_USER` and `OBS_PASSWORD` (organization or repository).

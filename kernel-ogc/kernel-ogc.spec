@@ -7,6 +7,10 @@
 # Config: base = config de kernel-default de Tumbleweed
 #         + config/ogc.config.set / ogc.config.unset de OGC kernel-packages
 #
+#
+# Secure Boot: OBS signs vmlinuz and the modules with the project
+# certificate after the build (pesign-obs-integration):
+# needssslcertforbuild
 
 # --- Cambiar SOLO estas dos lineas al subir de release OGC -------------
 %define ogcrev  3
@@ -43,6 +47,7 @@ BuildRequires:  libelf-devel
 BuildRequires:  openssl
 BuildRequires:  openssl-devel
 BuildRequires:  perl
+BuildRequires:  pesign-obs-integration
 BuildRequires:  python3-base
 BuildRequires:  rsync
 BuildRequires:  xz
@@ -99,6 +104,14 @@ done
 ./scripts/config --set-str SYSTEM_TRUSTED_KEYS ""
 ./scripts/config --set-str SYSTEM_REVOCATION_KEYS ""
 ./scripts/config --set-str MODULE_SIG_KEY "certs/signing_key.pem"
+# Secure Boot: trust the OBS project certificate for modules. Modules are
+# not signed by the kernel build (no private key here): pesign-obs-integration
+# signs vmlinuz and the modules with the project key after the build.
+./scripts/config --disable MODULE_SIG_ALL --disable MODULE_SIG_FORCE
+if [ -s %{_sourcedir}/_projectcert.crt ]; then
+    cp %{_sourcedir}/_projectcert.crt certs/ocelado-signing.pem
+    ./scripts/config --set-str MODULE_SIG_KEY "certs/ocelado-signing.pem"
+fi
 
 make olddefconfig
 
@@ -114,6 +127,8 @@ export KBUILD_BUILD_USER=ogc-handheld
 make %{?_smp_mflags} bzImage modules
 
 %install
+# signed by OBS after the build with the project key (see %build)
+export BRP_PESIGN_FILES="%{moddir}/vmlinuz *.ko"
 mkdir -p %{buildroot}%{moddir}
 
 make INSTALL_MOD_PATH=%{buildroot}/usr INSTALL_MOD_STRIP=1 \
