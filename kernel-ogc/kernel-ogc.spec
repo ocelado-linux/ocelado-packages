@@ -108,6 +108,10 @@ done
 # not signed by the kernel build (no private key here): pesign-obs-integration
 # signs vmlinuz and the modules with the project key after the build.
 ./scripts/config --disable MODULE_SIG_ALL --disable MODULE_SIG_FORCE
+# Install the modules uncompressed: OBS signs *.ko and then compresses
+# them (BRP_PESIGN_COMPRESS_MODULE). Compressed at install time they
+# were never signed.
+./scripts/config --disable MODULE_COMPRESS_ALL
 if [ -s %{_sourcedir}/_projectcert.crt ]; then
     cp %{_sourcedir}/_projectcert.crt certs/ocelado-signing.pem
     ./scripts/config --set-str MODULE_SIG_KEY "certs/ocelado-signing.pem"
@@ -129,6 +133,7 @@ make %{?_smp_mflags} bzImage modules
 %install
 # signed by OBS after the build with the project key (see %build)
 export BRP_PESIGN_FILES="%{moddir}/vmlinuz *.ko"
+export BRP_PESIGN_COMPRESS_MODULE="zstd"
 mkdir -p %{buildroot}%{moddir}
 
 make INSTALL_MOD_PATH=%{buildroot}/usr INSTALL_MOD_STRIP=1 \
