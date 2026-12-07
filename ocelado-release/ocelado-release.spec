@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.26
+Version:        1.27
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -51,6 +51,8 @@ Source25:       90-ocelado-gaming.conf
 Source26:       kcm-about-distrorc
 # transactional-update: no automatic reboots, notify instead
 Source27:       50-ocelado-reboot.conf
+# ocelado-anticheat: GRUB entries for Easy Anti-Cheat Linux v2
+Source28:       42_ocelado_anticheat
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -114,6 +116,20 @@ Desktop edition settings: SDDM login screen with Plasma (Wayland) by default,
 daily background updates (transactional-update.timer) and automatic choice
 of the linux-tkg kernel build for this CPU (x86-64-v2 or x86-64-v3).
 
+%package -n ocelado-anticheat
+Summary:        Boot entries for games with Easy Anti-Cheat Linux v2
+Requires:       ocelado-release = %{version}
+# the openSUSE kernel: signed with a key Epic accepts
+Requires:       kernel-default
+Requires(posttrans): ocelado-release = %{version}
+
+%description -n ocelado-anticheat
+Adds "Ocelado Linux (anti-cheat)" entries to the boot menu: the openSUSE
+kernel (signed by the openSUSE Secure Boot CA) with the options Easy
+Anti-Cheat Linux v2 requires (IOMMU translation, kernel lockdown in
+integrity mode, kexec disabled). Secure Boot must be enabled in the firmware
+and a TPM 2.0 is needed. The usual entries (OGC, linux-tkg) stay as they are.
+
 %prep
 %setup -q -c -T -a 1 -a 2
 
@@ -135,6 +151,7 @@ install -D -m 0644 %{SOURCE4} %{buildroot}%{_sysconfdir}/xdg/autostart/ocelado-p
 install -D -m 0644 %{SOURCE26} %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
+install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/42_ocelado_anticheat
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in
 # /etc/ssl/ca-bundle.pem only, so HTTPS failed with certificate errors
@@ -287,6 +304,18 @@ fi
 %postun -n ocelado-config-desktop
 %service_del_postun_without_restart ocelado-kernel-select.service
 
+%post -n ocelado-anticheat
+mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
+
+%posttrans -n ocelado-anticheat
+%{_libexecdir}/ocelado/grub-default --refresh || :
+
+%postun -n ocelado-anticheat
+if [ "$1" -eq 0 ]; then
+    mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
+    %{_libexecdir}/ocelado/grub-default --refresh || :
+fi
+
 %files
 %dir %{_libexecdir}/ocelado
 %{_libexecdir}/ocelado/apply-branding
@@ -339,5 +368,8 @@ fi
 %{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
 %{_libexecdir}/ocelado/kernel-select
 %{_unitdir}/ocelado-kernel-select.service
+
+%files -n ocelado-anticheat
+%config %{_sysconfdir}/grub.d/42_ocelado_anticheat
 
 %changelog

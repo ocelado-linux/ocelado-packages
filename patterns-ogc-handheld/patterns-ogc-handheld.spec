@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261108
+Version:        20261109
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -35,8 +35,10 @@ Conflicts:      lightdm-gtk-greeter
 Conflicts:      lightdm-kde-greeter
 # ogc: no openSUSE default kernel, every edition brings its own
 # (OGC + linux-tkg on every edition, chosen in GRUB);
-# on updates "dup" removes a kernel-default left from older images
-Conflicts:      kernel-default
+# on updates "dup" removes a kernel-default left from older images.
+# Allowed with ocelado-anticheat (boot entries for Easy Anti-Cheat Linux v2,
+# which needs the kernel signed by openSUSE)
+Conflicts:      (kernel-default unless ocelado-anticheat)
 Conflicts:      kernel-default-base
 
 ### Packages formerly provided by minimal_base
