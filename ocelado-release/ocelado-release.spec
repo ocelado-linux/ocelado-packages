@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.30
+Version:        1.31
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -52,7 +52,7 @@ Source26:       kcm-about-distrorc
 # transactional-update: no automatic reboots, notify instead
 Source27:       50-ocelado-reboot.conf
 # ocelado-anticheat: GRUB entries for Easy Anti-Cheat Linux v2
-Source28:       42_ocelado_anticheat
+Source28:       11_ocelado_anticheat
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -152,7 +152,7 @@ install -D -m 0644 %{SOURCE4} %{buildroot}%{_sysconfdir}/xdg/autostart/ocelado-p
 install -D -m 0644 %{SOURCE26} %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
-install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/42_ocelado_anticheat
+install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/11_ocelado_anticheat
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in
 # /etc/ssl/ca-bundle.pem only, so HTTPS failed with certificate errors
@@ -371,6 +371,6 @@ fi
 %{_unitdir}/ocelado-kernel-select.service
 
 %files -n ocelado-anticheat
-%config %{_sysconfdir}/grub.d/42_ocelado_anticheat
+%config %{_sysconfdir}/grub.d/11_ocelado_anticheat
 
 %changelog

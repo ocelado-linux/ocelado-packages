@@ -12,7 +12,8 @@
 # reject a tainted kernel): amdgpu.ppfeaturemask (overdrive, set by
 # overclocking tools) and amdgpu.gpu_recovery ("dangerous option").
 # Secure Boot (firmware) and a TPM 2.0 are needed as well.
-# Installed by ocelado-anticheat.
+# Installed by ocelado-anticheat. Named 11_ so the entry comes right after
+# the normal ones (10_linux) instead of at the end of the menu.
 set -e
 
 ls /boot/vmlinuz-*-tkgv[0-9] >/dev/null 2>&1 || exit 0
