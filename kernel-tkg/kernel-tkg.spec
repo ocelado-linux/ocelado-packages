@@ -164,6 +164,7 @@ install -m 0644 .config    %{buildroot}%{ubase}%{moddir}/config
 rm -f %{buildroot}%{ubase}%{moddir}/build %{buildroot}%{ubase}%{moddir}/source
 
 %files
+%dir /usr/src/ocelado-kernel-unsigned
 %{ubase}
 
 %changelog

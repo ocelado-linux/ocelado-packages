@@ -177,6 +177,7 @@ fi
 rm -f %{buildroot}%{ubase}%{moddir}/build %{buildroot}%{ubase}%{moddir}/source
 
 %files
+%dir /usr/src/ocelado-kernel-unsigned
 %{ubase}
 
 %changelog
