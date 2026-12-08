@@ -37,6 +37,22 @@ status() {
     else fail "other MOK keys enrolled (EAC accepts only well-known keys):"; while read -r l; do note "$l"; done <<<"$others"
          note "remove them with: sudo mokutil --delete <cert>"; fi
 
+    echo "Boot keys in the TPM event log (what EAC compares with its list)"
+    if [ "$(id -u)" != 0 ]; then
+        note "run with sudo to read the TPM event log"
+    elif ! keys=$(/usr/libexec/ocelado/eac-eventlog 2>&1); then
+        fail "cannot read the TPM event log: $keys"
+    elif [ -z "$keys" ]; then
+        fail "no boot keys recorded (Secure Boot off?)"
+    else
+        while read -r k; do
+            case "$k" in
+                *"Microsoft Corporation"*|*"openSUSE Secure Boot CA"*|*"Ocelado Linux Secure Boot CA"*) pass "$k" ;;
+                *) fail "$k"; note "not a distribution key: EAC will refuse this boot" ;;
+            esac
+        done <<<"$keys"
+    fi
+
     echo "Running kernel ($(uname -r))"
     case "$(uname -r)" in *-tkgv[0-9]|*-ogcv[0-9]) pass "Ocelado kernel" ;; *) fail "not an Ocelado kernel" ;; esac
     if has_arg lockdown=integrity && has_arg iommu.passthrough=0; then pass "booted from the anti-cheat entry"
@@ -65,6 +81,18 @@ status() {
 setup() {
     need_root setup "$@"
     [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
+    if grep -qi 'jupiter\|galileo' /sys/class/dmi/id/product_name 2>/dev/null; then
+        echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2; exit 1
+    fi
+    cat <<'MSG'
+Before you go on:
+ - Changing Secure Boot keys changes the TPM measurements: BitLocker (a
+   Windows on this computer) or a disk unlocked by the TPM may ask for
+   their recovery key once. Have it at hand.
+ - In anti-cheat mode only signed kernel modules load: out-of-tree drivers
+   (DKMS) will not work there.
+MSG
+    read -r -p "Continue? [y/N] " a; case "$a" in y|Y|s|S) ;; *) exit 1 ;; esac
     local reboot=
     if ! rpm -q ocelado-anticheat >/dev/null 2>&1; then
         echo "Installing ocelado-anticheat (boot entries)..."

@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.38
+Version:        1.39
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -65,6 +65,7 @@ Source33:       ocelado-secureboot-enroll
 Source34:       ocelado-secureboot-ca.der
 # Easy Anti-Cheat v2: status / setup (installs ocelado-anticheat) / boot
 Source35:       ocelado-eac
+Source36:       ocelado-eac-eventlog
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -168,6 +169,7 @@ sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
 install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/11_ocelado_anticheat
 install -D -m 0755 %{SOURCE35} %{buildroot}%{_bindir}/ocelado-eac
+install -D -m 0755 %{SOURCE36} %{buildroot}%{_libexecdir}/ocelado/eac-eventlog
 # system extensions: unmerged during transactional-update (boo#1232614);
 # Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
 install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
@@ -380,6 +382,7 @@ fi
 %{_unitdir}/ocelado-eac-binary.path
 %{_sbindir}/ocelado-secureboot-enroll
 %{_bindir}/ocelado-eac
+%{_libexecdir}/ocelado/eac-eventlog
 %dir %{_datadir}/ocelado
 %{_datadir}/ocelado/secureboot
 %dir %{_prefix}/lib/modules-load.d
