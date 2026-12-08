@@ -1,0 +1,2 @@
+# spec name (kernel-*-signed) differs from the packages it builds (kernel-<flavor>)
+addFilter("invalid-spec-name")
