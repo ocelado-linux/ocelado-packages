@@ -14,13 +14,15 @@ OBS_API="${OBS_API:-https://api.opensuse.org}"
 #   jupiter-hw-support, steam-jupiter-bootstrap
 #       updated on OBS by ocelado-linux/ogc-kernel-updater-obs
 #   ogc-handheld-image  build disabled, replaced by the installer
-SYNCED="deckifier kernel-ogc kernel-tkg ocelado-agama ocelado-installer ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
+SYNCED="deckifier kernel-ogc kernel-ogc-signed kernel-tkg kernel-tkg-signed ocelado-agama ocelado-installer ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
 
 # Kernels: the spec body comes from here, but the updater
 # (ogc-kernel-updater-obs) owns the version lines, the _service and the
 # source tarballs on OBS. Those are kept as they are on OBS.
+# kernel-*-signed: the version lines and signatures-*.tar.zst belong to the
+# workflow sign-kernels.yml (scripts/secureboot/sign-obs-kernels.sh).
 UPDATER_OWNED_FILES="_service"
-VERSION_LINES='^(Version:|%define[[:space:]]+(ogcrev|tkgrel|tkgcommit)[[:space:]])'
+VERSION_LINES='^(Version:|%define[[:space:]]+(ogcrev|tkgrel|tkgcommit|kver_signed|krel_signed|unsigned_evr_v2|unsigned_evr_v3)[[:space:]])'
 
 # Copy spec $1 (this repo) to $2 (OBS checkout), keeping the version lines
 # of $2.
@@ -52,6 +54,15 @@ for p in $pkgs; do
     [ -d "$p" ] || { echo "== $p: no such folder" >&2; status=1; continue; }
     echo "== $p"
     work="$(mktemp -d)"
+    if ! osc -A "$OBS_API" meta pkg "$OBS_PROJECT" "$p" >/dev/null 2>&1; then
+        if [ -n "${DRY_RUN:-}" ]; then
+            echo "   not on OBS yet (dry run, not created)"; rm -rf "$work"; continue
+        fi
+        printf '<package name="%s" project="%s">\n  <title>%s</title>\n  <description>Synced from github.com/ocelado-linux/ocelado-packages</description>\n</package>\n' \
+            "$p" "$OBS_PROJECT" "$p" > "$work/meta.xml"
+        osc -A "$OBS_API" meta pkg "$OBS_PROJECT" "$p" -F "$work/meta.xml" >/dev/null
+        echo "   created on OBS"
+    fi
     osc -A "$OBS_API" checkout -o "$work/pkg" "$OBS_PROJECT" "$p" >/dev/null
     for f in "$p"/*; do
         [ -f "$f" ] || continue

@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.36
+Version:        1.37
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -59,6 +59,10 @@ Source29:       50-ocelado-sysext.conf
 Source30:       ocelado-update
 Source31:       ocelado-eac-binary.service
 Source32:       ocelado-eac-binary.path
+# Secure Boot: the Ocelado Linux Secure Boot CA (signs the Ocelado kernels)
+# and the command that enrolls it as a MOK
+Source33:       ocelado-secureboot-enroll
+Source34:       ocelado-secureboot-ca.der
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -76,6 +80,8 @@ Requires:       hicolor-icon-theme
 Requires:       dbus-1
 # zram swap (config below, units created by the generator at boot)
 Requires:       zram-generator
+# ocelado-secureboot-enroll
+Requires:       mokutil
 # SDDM login screen on Wayland (KWin), Breeze theme (plasma6-desktop)
 Requires:       kwin6
 Requires(post): systemd
@@ -165,6 +171,8 @@ install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.serv
 install -D -m 0755 %{SOURCE30} %{buildroot}%{_sbindir}/ocelado-update
 install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
 install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
+install -D -m 0755 %{SOURCE33} %{buildroot}%{_sbindir}/ocelado-secureboot-enroll
+install -D -m 0644 %{SOURCE34} %{buildroot}%{_datadir}/ocelado/secureboot/ocelado-secureboot-ca.der
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in
 # /etc/ssl/ca-bundle.pem only, so HTTPS failed with certificate errors
@@ -367,6 +375,9 @@ fi
 %{_sbindir}/ocelado-update
 %{_unitdir}/ocelado-eac-binary.service
 %{_unitdir}/ocelado-eac-binary.path
+%{_sbindir}/ocelado-secureboot-enroll
+%dir %{_datadir}/ocelado
+%{_datadir}/ocelado/secureboot
 %dir %{_prefix}/lib/modules-load.d
 %{_prefix}/lib/modules-load.d/ocelado-gaming.conf
 %dir %{_prefix}/lib/sysctl.d

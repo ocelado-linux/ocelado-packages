@@ -1,0 +1,26 @@
+#!/bin/sh
+# Ocelado Linux: enroll the "Ocelado Linux Secure Boot CA" as a Machine Owner
+# Key (MOK), so that shim boots the Ocelado kernels (OGC, linux-tkg) with
+# Secure Boot enabled. After running it, restart: the blue MokManager screen
+# appears once; choose "Enroll MOK" -> "Continue" -> "Yes", type the
+# password "ocelado" and choose "Reboot".
+set -eu
+ca=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
+password=ocelado
+
+if [ "$(id -u)" != 0 ]; then
+    exec sudo "$0" "$@"
+fi
+if ! mokutil --sb-state 2>/dev/null | grep -qi enabled; then
+    echo "Note: Secure Boot is disabled now; the key will be used once you enable it."
+fi
+case "$(mokutil --test-key "$ca" 2>&1)" in
+    *"already enrolled"*)
+        echo "The Ocelado Linux Secure Boot CA is already enrolled."; exit 0 ;;
+esac
+printf '%s\n%s\n' "$password" "$password" | mokutil --import "$ca"
+cat <<MSG
+
+Enrollment requested. Restart now. On the blue MokManager screen:
+  Enroll MOK -> Continue -> Yes -> password: $password -> Reboot
+MSG
