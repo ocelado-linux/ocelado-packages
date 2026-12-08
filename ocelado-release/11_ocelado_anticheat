@@ -5,6 +5,7 @@
 # Ocelado OBS project key) with the boot options EAC requires. The normal
 # entries (OGC, linux-tkg) are not touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
+#   intel_iommu=on                    EAC checks for it on the command line (also on AMD)
 #                                     with passthrough by default)
 #   lockdown=integrity                kernel lockdown
 #   sysctl.kernel.kexec_load_disabled=1   kexec disabled at boot
@@ -32,7 +33,7 @@ strip_taint() {
 GRUB_CMDLINE_LINUX="$(strip_taint "${GRUB_CMDLINE_LINUX:-}")"
 export GRUB_CMDLINE_LINUX
 
-extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
+extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 intel_iommu=on lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
 
 GRUB_CMDLINE_LINUX_DEFAULT="$(strip_taint "${GRUB_CMDLINE_LINUX_DEFAULT:-}") $extra" \
 GRUB_DISTRIBUTOR="Ocelado Linux (anti-cheat)" \
