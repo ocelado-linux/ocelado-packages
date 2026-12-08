@@ -1,7 +1,7 @@
 #!/bin/sh
 # Ocelado Linux: "anti-cheat" boot entries for Easy Anti-Cheat Linux v2.
 #
-# Copies of the linux-tkg entries (kernel and modules signed with the
+# Copies of the linux-tkg and OGC entries (kernel and modules signed with the
 # Ocelado OBS project key) with the boot options EAC requires. The normal
 # entries (OGC, linux-tkg) are not touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
@@ -19,7 +19,11 @@
 # the normal ones (10_linux) instead of at the end of the menu.
 set -e
 
-ls /boot/vmlinuz-*-tkgv[0-9] >/dev/null 2>&1 || exit 0
+found=
+for k in /boot/vmlinuz-*-tkgv[0-9] /boot/vmlinuz-*-ogcv[0-9]; do
+    [ -e "$k" ] && found=1
+done
+[ -n "$found" ] || exit 0
 [ -x /etc/grub.d/10_linux ] || exit 0
 
 strip_taint() {
@@ -36,13 +40,13 @@ GRUB_DISABLE_SUBMENU=true \
 GRUB_DISABLE_RECOVERY=true \
 GRUB_TOP_LEVEL= \
     /etc/grub.d/10_linux | awk '
-    # keep only the menuentry blocks that boot a linux-tkg kernel, with
+    # keep only the menuentry blocks that boot a linux-tkg or OGC kernel, with
     # their own ids so they do not clash with the normal entries
     /^menuentry / { inblock = 1; block = ""; istkg = 0 }
     inblock {
         line = $0
         if (line ~ /^menuentry /) gsub(/\047gnulinux-/, "\047ocelado-anticheat-", line)
-        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-tkgv[0-9][ \t]/) istkg = 1
+        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-(tkg|ogc)v[0-9][ \t]/) istkg = 1
         block = block line "\n"
         if ($0 ~ /^}/) { if (istkg) printf "%s", block; inblock = 0 }
     }'

@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.32
+Version:        1.33
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -119,13 +119,13 @@ of the linux-tkg kernel build for this CPU (x86-64-v2 or x86-64-v3).
 %package -n ocelado-anticheat
 Summary:        Boot entries for games with Easy Anti-Cheat Linux v2
 Requires:       ocelado-release = %{version}
-# the anti-cheat entries boot linux-tkg (either build, v2 or v3)
-Requires:       kernel-tkg
+# the anti-cheat entries boot linux-tkg or OGC (either build, v2 or v3)
+Requires:       (kernel-tkg or kernel-ogc)
 Requires(posttrans): ocelado-release = %{version}
 
 %description -n ocelado-anticheat
 Adds "Ocelado Linux (anti-cheat)" entries to the boot menu: the linux-tkg
-kernel with the options Easy Anti-Cheat Linux v2 requires (IOMMU
+and OGC kernels with the options Easy Anti-Cheat Linux v2 requires (IOMMU
 translation, kernel lockdown in integrity mode, kexec disabled). Secure Boot
 must be enabled in the firmware and a TPM 2.0 is needed. EAC only accepts the
 kernel once Epic lists the Ocelado signing key. The usual entries (OGC,
