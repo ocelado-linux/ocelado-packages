@@ -1,0 +1,49 @@
+name: OBS build log
+
+# Prints the end of the last OBS build log of a package (to debug failures
+# without opening build.opensuse.org).
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Package, e.g. kernel-tkg:v3"
+        required: true
+      lines:
+        description: "Lines from the end"
+        required: false
+        default: "200"
+
+permissions:
+  contents: read
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    env:
+      OBS_PROJECT: home:Luthenis:ogc-handheld
+      OBS_API: https://api.opensuse.org
+    steps:
+      - name: Install osc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osc
+      - name: Configure osc credentials
+        env:
+          OBS_USER: ${{ secrets.OBS_USER }}
+          OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+        run: |
+          mkdir -p ~/.config/osc
+          cat > ~/.config/osc/oscrc <<OSCRC
+          [general]
+          apiurl = ${OBS_API}
+          [${OBS_API}]
+          user = ${OBS_USER}
+          pass = ${OBS_PASSWORD}
+          credentials_mgr_class = osc.credentials.PlaintextConfigFileCredentialsManager
+          OSCRC
+          chmod 600 ~/.config/osc/oscrc
+      - name: Build log
+        env:
+          PKG: ${{ github.event.inputs.package }}
+          LINES: ${{ github.event.inputs.lines }}
+        run: |
+          osc -A "$OBS_API" results -r openSUSE_Tumbleweed -a x86_64 "$OBS_PROJECT" "$PKG" || true
+          osc -A "$OBS_API" remotebuildlog "$OBS_PROJECT" "$PKG" openSUSE_Tumbleweed x86_64 | tail -n "$LINES"
