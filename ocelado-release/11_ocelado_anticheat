@@ -11,6 +11,9 @@
 # Options that taint the kernel are dropped from these entries (EAC may
 # reject a tainted kernel): amdgpu.ppfeaturemask (overdrive, set by
 # overclocking tools) and amdgpu.gpu_recovery ("dangerous option").
+# amdgpu.ppfeaturemask is then set to the driver default (OverDrive, bit 14,
+# off) so it also wins over a modprobe.d file from LACT/CoreCtrl: options
+# from the kernel command line are applied after those from modprobe.d.
 # Secure Boot (firmware) and a TPM 2.0 are needed as well.
 # Installed by ocelado-anticheat. Named 11_ so the entry comes right after
 # the normal ones (10_linux) instead of at the end of the menu.
@@ -25,7 +28,7 @@ strip_taint() {
 GRUB_CMDLINE_LINUX="$(strip_taint "${GRUB_CMDLINE_LINUX:-}")"
 export GRUB_CMDLINE_LINUX
 
-extra="iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
+extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
 
 GRUB_CMDLINE_LINUX_DEFAULT="$(strip_taint "${GRUB_CMDLINE_LINUX_DEFAULT:-}") $extra" \
 GRUB_DISTRIBUTOR="Ocelado Linux (anti-cheat)" \
