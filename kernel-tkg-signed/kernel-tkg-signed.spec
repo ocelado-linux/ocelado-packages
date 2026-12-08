@@ -21,6 +21,7 @@ Version:        0
 
 %define build_flavor @BUILD_FLAVOR@%{nil}
 %if "%{build_flavor}" == ""
+# no flavor: the plain package name only lists the v2/v3 builds
 ExclusiveArch:  do_not_build
 %define build_flavor v3
 %endif
@@ -39,7 +40,9 @@ License:        GPL-2.0-only
 URL:            https://github.com/Frogging-Family/linux-tkg
 Source0:        signatures-%{build_flavor}.tar.zst
 Source9:        ocelado-kernel-signing.crt
+%if "@BUILD_FLAVOR@" != ""
 ExclusiveArch:  x86_64
+%endif
 
 BuildRequires:  kernel-%{flavor}-unsigned = %{unsigned_evr}
 BuildRequires:  sbsigntools

@@ -27,6 +27,7 @@ Version:        7.2.14
 
 %define build_flavor @BUILD_FLAVOR@%{nil}
 %if "%{build_flavor}" == ""
+# no flavor: the plain package name only lists the v2/v3 builds
 ExclusiveArch:  do_not_build
 %define build_flavor v3
 %endif
@@ -46,7 +47,9 @@ Source0:        linux-%{version}-ogc%{ogcrev}.tar.gz
 Source1:        ogc.config.set
 Source2:        ogc.config.unset
 Source9:        ocelado-kernel-signing.crt
+%if "@BUILD_FLAVOR@" != ""
 ExclusiveArch:  x86_64
+%endif
 
 # Para sacar la config base de Tumbleweed
 BuildRequires:  kernel-default

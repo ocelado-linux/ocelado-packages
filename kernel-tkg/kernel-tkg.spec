@@ -28,6 +28,7 @@ Version:        7.3.1
 
 %define build_flavor @BUILD_FLAVOR@%{nil}
 %if "%{build_flavor}" == ""
+# no flavor: the plain package name only lists the v2/v3 builds
 ExclusiveArch:  do_not_build
 %define build_flavor v3
 %endif
@@ -47,7 +48,9 @@ Source0:        linux-tkg-%{version}.tar.xz
 Source1:        config-v2
 Source2:        config-v3
 Source9:        ocelado-kernel-signing.crt
+%if "@BUILD_FLAVOR@" != ""
 ExclusiveArch:  x86_64
+%endif
 
 BuildRequires:  bc
 BuildRequires:  bison
