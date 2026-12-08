@@ -13,9 +13,8 @@ OBS_API="${OBS_API:-https://api.opensuse.org}"
 # Packages whose sources live here. Not synced:
 #   jupiter-hw-support, steam-jupiter-bootstrap
 #       updated on OBS by ocelado-linux/ogc-kernel-updater-obs
-#   ocelado-installer   branch of openSUSE:Factory/agama-installer (_link)
 #   ogc-handheld-image  build disabled, replaced by the installer
-SYNCED="deckifier kernel-ogc kernel-tkg ocelado-agama ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
+SYNCED="deckifier kernel-ogc kernel-tkg ocelado-agama ocelado-installer ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
 
 # Kernels: the spec body comes from here, but the updater
 # (ogc-kernel-updater-obs) owns the version lines, the _service and the
