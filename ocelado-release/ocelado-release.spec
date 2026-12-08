@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.33
+Version:        1.34
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3

@@ -40,13 +40,31 @@ GRUB_DISABLE_SUBMENU=true \
 GRUB_DISABLE_RECOVERY=true \
 GRUB_TOP_LEVEL= \
     /etc/grub.d/10_linux | awk '
-    # keep only the menuentry blocks that boot a linux-tkg or OGC kernel, with
-    # their own ids so they do not clash with the normal entries
-    /^menuentry / { inblock = 1; block = ""; istkg = 0 }
+    # Keep only the menuentry blocks that boot a linux-tkg or OGC kernel,
+    # with their own ids so they do not clash with the normal entries, and
+    # lay them out like the normal menu: "Ocelado Linux (anti-cheat)" boots
+    # the newest one, "Advanced options for Ocelado Linux (anti-cheat)"
+    # lists them all.
+    /^menuentry / { inblock = 1; block = ""; keep = 0 }
     inblock {
         line = $0
         if (line ~ /^menuentry /) gsub(/\047gnulinux-/, "\047ocelado-anticheat-", line)
-        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-(tkg|ogc)v[0-9][ \t]/) istkg = 1
+        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-(tkg|ogc)v[0-9][ \t]/) keep = 1
         block = block line "\n"
-        if ($0 ~ /^}/) { if (istkg) printf "%s", block; inblock = 0 }
+        if ($0 ~ /^}/) { if (keep) blocks[n++] = block; inblock = 0 }
+    }
+    END {
+        if (n == 0) exit
+        first = blocks[0]
+        sub(/^menuentry \047[^\047]*\047/, "menuentry \047Ocelado Linux (anti-cheat)\047", first)
+        sub(/\047ocelado-anticheat-[^\047]*\047 \{/, "\047ocelado-anticheat-simple\047 {", first)
+        printf "%s", first
+        print "submenu \047Advanced options for Ocelado Linux (anti-cheat)\047 $menuentry_id_option \047ocelado-anticheat-advanced\047 {"
+        for (i = 0; i < n; i++) {
+            b = blocks[i]
+            gsub(/\n/, "\n\t", b)
+            sub(/\t$/, "", b)
+            printf "\t%s", b
+        }
+        print "}"
     }'
