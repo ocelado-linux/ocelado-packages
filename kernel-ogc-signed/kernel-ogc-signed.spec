@@ -30,7 +30,11 @@ ExclusiveArch:  do_not_build
 %define kfull        %{krel_signed}-%{flavor}
 %define moddir       /usr/lib/modules/%{kfull}
 %define ubase        /usr/src/ocelado-kernel-unsigned/%{kfull}
-%define unsigned_evr %{expand:%%{unsigned_evr_%{build_flavor}}}
+%if "%{build_flavor}" == "v2"
+%define unsigned_evr %{unsigned_evr_v2}
+%else
+%define unsigned_evr %{unsigned_evr_v3}
+%endif
 %define scriptlets   /usr/lib/module-init-tools/kernel-scriptlets
 
 Name:           kernel-%{flavor}
