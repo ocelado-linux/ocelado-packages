@@ -135,7 +135,22 @@ if [ -s %{_sourcedir}/_projectcert.crt ]; then
     ./scripts/config --set-str MODULE_SIG_KEY "certs/ocelado-signing.pem"
 fi
 
+# BTF (/sys/kernel/btf/vmlinux): needed to attach BPF LSM programs, which
+# Easy Anti-Cheat Linux v2 does ("requires the BPF LSM" without it).
+# Needs debug info at build time; modules are installed stripped
+# (INSTALL_MOD_STRIP keeps the .BTF section).
+./scripts/config --disable DEBUG_INFO_NONE --enable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT \
+                 --disable DEBUG_INFO_REDUCED --disable DEBUG_INFO_SPLIT \
+                 --enable DEBUG_INFO_BTF --enable DEBUG_INFO_BTF_MODULES \
+                 --enable BPF_LSM
+
 make olddefconfig
+for opt in DEBUG_INFO_BTF BPF_LSM; do
+    if ! grep -q "^CONFIG_$opt=y" .config; then
+        echo "ERROR: CONFIG_$opt is not enabled" >&2
+        exit 1
+    fi
+done
 
 KR=$(make -s kernelrelease)
 if [ "$KR" != "%{kfull}" ]; then
