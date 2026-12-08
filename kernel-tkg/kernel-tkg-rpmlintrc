@@ -1,0 +1,11 @@
+# kernel-<flavor>-unsigned is only the input of the -signed package (never
+# published or installed): its kernel tree lives under /usr/src, where
+# rpmlint checks the modules as if they were ordinary binaries.
+addFilter("missing-PT_GNU_STACK-section")
+addFilter("filelist-forbidden-fhs23")
+addFilter("invalid-spec-name")
+addFilter("devel-file-in-non-devel-package")
+addFilter("files-duplicate")
+addFilter("shared-library-without-dependency-information")
+addFilter("unstripped-binary-or-object")
+addFilter("arch-dependent-file-in-usr-share")

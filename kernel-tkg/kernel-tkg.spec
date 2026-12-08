@@ -12,7 +12,7 @@
 #                        v3 -> kernel-tkgv3 (-march=x86-64-v3, AVX2)
 #
 #
-# Secure Boot: this package is the UNSIGNED build, kernel-%{flavor}-unsigned
+# Secure Boot: this package is the UNSIGNED build, kernel-%%{flavor}-unsigned
 # (vmlinuz + modules under /usr/src/ocelado-kernel-unsigned, never installed
 # on users' systems, not published). The ocelado-packages workflow
 # sign-kernels.yml signs it with the Ocelado kernel signing key and the
@@ -25,6 +25,9 @@
 %define tkgcommit  6227ce308da8
 Version:        7.3.1
 # ------------------------------------------------------------------------
+
+# unsigned intermediate build, never published: no rpmlint (see the rpmlintrc)
+#!BuildIgnore: rpmlint-mini rpmlint-strict rpmlint
 
 %define build_flavor @BUILD_FLAVOR@%{nil}
 %if "%{build_flavor}" == ""

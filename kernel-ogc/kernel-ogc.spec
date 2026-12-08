@@ -12,7 +12,7 @@
 #   v3 -> kernel-ogcv3 (-march=x86-64-v3, AVX2): handhelds, most PCs
 #
 #
-# Secure Boot: this package is the UNSIGNED build, kernel-%{flavor}-unsigned
+# Secure Boot: this package is the UNSIGNED build, kernel-%%{flavor}-unsigned
 # (vmlinuz + modules under /usr/src/ocelado-kernel-unsigned, never installed
 # on users' systems, not published). The ocelado-packages workflow
 # sign-kernels.yml signs it with the Ocelado kernel signing key and the
@@ -24,6 +24,9 @@
 %define ogcrev  3
 Version:        7.2.14
 # ------------------------------------------------------------------------
+
+# unsigned intermediate build, never published: no rpmlint (see the rpmlintrc)
+#!BuildIgnore: rpmlint-mini rpmlint-strict rpmlint
 
 %define build_flavor @BUILD_FLAVOR@%{nil}
 %if "%{build_flavor}" == ""
