@@ -1,0 +1,19 @@
+#!/bin/sh
+# Ocelado Linux: run transactional-update with the system extensions
+# (systemd-sysext, e.g. Epic's easyanticheat_eos) unmerged from /usr.
+# With them merged transactional-update discards the new snapshot
+# (boo#1232614). Usage: ocelado-update [transactional-update options],
+# default "dup".
+if [ "$(id -u)" != 0 ]; then
+    exec sudo "$0" "$@"
+fi
+[ $# -gt 0 ] || set -- dup
+merged=
+if findmnt -n -t overlay /usr >/dev/null 2>&1; then
+    merged=1
+    systemd-sysext unmerge
+fi
+transactional-update "$@"
+rc=$?
+[ -n "$merged" ] && systemd-sysext merge
+exit $rc

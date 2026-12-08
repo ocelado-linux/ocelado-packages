@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.34
+Version:        1.35
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -53,6 +53,12 @@ Source26:       kcm-about-distrorc
 Source27:       50-ocelado-reboot.conf
 # ocelado-anticheat: GRUB entries for Easy Anti-Cheat Linux v2
 Source28:       11_ocelado_anticheat
+# systemd-sysext (Epic's easyanticheat_eos extension) vs transactional-update
+# and the /usr/local subvolume
+Source29:       50-ocelado-sysext.conf
+Source30:       ocelado-update
+Source31:       ocelado-eac-binary.service
+Source32:       ocelado-eac-binary.path
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -153,6 +159,12 @@ install -D -m 0644 %{SOURCE26} %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
 install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/11_ocelado_anticheat
+# system extensions: unmerged during transactional-update (boo#1232614);
+# Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
+install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
+install -D -m 0755 %{SOURCE30} %{buildroot}%{_sbindir}/ocelado-update
+install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
+install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in
 # /etc/ssl/ca-bundle.pem only, so HTTPS failed with certificate errors
@@ -199,10 +211,10 @@ install -D -m 0755 %{SOURCE14} %{buildroot}%{_libexecdir}/ocelado/kernel-select
 install -D -m 0644 %{SOURCE15} %{buildroot}%{_unitdir}/ocelado-kernel-select.service
 
 %pre
-%service_add_pre ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service
+%service_add_pre ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path
 
 %post
-%service_add_post ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service
+%service_add_post ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path
 # first installation (image build, Agama): system setup in %%posttrans, once
 # all the packages of the transaction (sshd, sddm...) are installed
 if [ "$1" -eq 1 ]; then
@@ -242,10 +254,10 @@ systemctl enable ocelado-flathub.service >/dev/null 2>&1 || :
 %{_libexecdir}/ocelado/grub-default --refresh || :
 
 %preun
-%service_del_preun ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service
+%service_del_preun ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path
 
 %postun
-%service_del_postun_without_restart ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service
+%service_del_postun_without_restart ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path
 if [ -x /usr/bin/gtk-update-icon-cache ]; then
     /usr/bin/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
 fi
@@ -350,6 +362,11 @@ fi
 %{_libexecdir}/ocelado/grub-default
 %{_unitdir}/ocelado-kernel-flavor.service
 %{_unitdir}/ocelado-flathub.service
+%dir %{_unitdir}/transactional-update.service.d
+%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
+%{_sbindir}/ocelado-update
+%{_unitdir}/ocelado-eac-binary.service
+%{_unitdir}/ocelado-eac-binary.path
 %dir %{_prefix}/lib/modules-load.d
 %{_prefix}/lib/modules-load.d/ocelado-gaming.conf
 %dir %{_prefix}/lib/sysctl.d
