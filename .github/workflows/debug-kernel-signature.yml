@@ -1,0 +1,59 @@
+name: Debug kernel signature
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "OBS package (multibuild), e.g. kernel-tkg-signed:v3"
+        default: "kernel-tkg-signed:v3"
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    env:
+      OBS_PROJECT: home:Luthenis:ogc-handheld
+      OBS_API: https://api.opensuse.org
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osc rpm2cpio cpio sbsigntool openssl python3-pefile
+      - name: Configure osc credentials
+        env:
+          OBS_USER: ${{ secrets.OBS_USER }}
+          OBS_PASSWORD: ${{ secrets.OBS_PASSWORD }}
+        run: |
+          mkdir -p ~/.config/osc
+          cat > ~/.config/osc/oscrc <<OSCRC
+          [general]
+          apiurl = ${OBS_API}
+          [${OBS_API}]
+          user = ${OBS_USER}
+          pass = ${OBS_PASSWORD}
+          credentials_mgr_class = osc.credentials.PlaintextConfigFileCredentialsManager
+          OSCRC
+      - name: Inspect vmlinuz
+        env:
+          PKG: ${{ github.event.inputs.package }}
+        run: |
+          set -x
+          mkdir -p dl x && osc -A "$OBS_API" getbinaries -d dl "$OBS_PROJECT" "$PKG" openSUSE_Tumbleweed x86_64 >/dev/null
+          ls dl
+          rpm=$(ls dl/kernel-*.x86_64.rpm | grep -v unsigned | head -1)
+          (cd x && rpm2cpio "../$rpm" | cpio -idm --quiet)
+          v=$(ls x/usr/lib/modules/*/vmlinuz)
+          sbverify --list "$v"
+          sbverify --cert secureboot/ocelado-secureboot-ca.crt "$v" || true
+          sbverify --cert secureboot/ocelado-kernel-signing.crt "$v" || true
+          sbattach --detach sig.p7 "$v"
+          openssl pkcs7 -inform DER -in sig.p7 -print_certs -noout || true
+          openssl cms -cmsout -print -inform DER -in sig.p7 | head -60
+          python3 - "$v" <<'PY'
+          import pefile, sys
+          pe = pefile.PE(sys.argv[1], fast_load=True)
+          print("machine", hex(pe.FILE_HEADER.Machine), "sections", [s.Name.rstrip(b"\0") for s in pe.sections])
+          d = pe.OPTIONAL_HEADER.DATA_DIRECTORY[4]
+          print("security dir", hex(d.VirtualAddress), d.Size, "file size", len(pe.__data__))
+          print("checksum", hex(pe.OPTIONAL_HEADER.CheckSum), "computed", hex(pe.generate_checksum()))
+          PY
