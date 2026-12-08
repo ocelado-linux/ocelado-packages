@@ -1,9 +1,9 @@
 #!/bin/sh
 # Ocelado Linux: "anti-cheat" boot entries for Easy Anti-Cheat Linux v2.
 #
-# Copies of the openSUSE kernel-default entries (kernel signed by the
-# openSUSE Secure Boot CA, a key Epic accepts) with the boot options EAC
-# requires. The normal entries (OGC, linux-tkg) are not touched:
+# Copies of the linux-tkg entries (kernel and modules signed with the
+# Ocelado OBS project key) with the boot options EAC requires. The normal
+# entries (OGC, linux-tkg) are not touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
 #                                     with passthrough by default)
 #   lockdown=integrity                kernel lockdown
@@ -12,7 +12,7 @@
 # Installed by ocelado-anticheat.
 set -e
 
-ls /boot/vmlinuz-*-default >/dev/null 2>&1 || exit 0
+ls /boot/vmlinuz-*-tkgv[0-9] >/dev/null 2>&1 || exit 0
 [ -x /etc/grub.d/10_linux ] || exit 0
 
 extra="iommu.passthrough=0 lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
@@ -23,13 +23,13 @@ GRUB_DISABLE_SUBMENU=true \
 GRUB_DISABLE_RECOVERY=true \
 GRUB_TOP_LEVEL= \
     /etc/grub.d/10_linux | awk '
-    # keep only the menuentry blocks that boot a *-default kernel, with
+    # keep only the menuentry blocks that boot a linux-tkg kernel, with
     # their own ids so they do not clash with the normal entries
-    /^menuentry / { inblock = 1; block = ""; isdefault = 0 }
+    /^menuentry / { inblock = 1; block = ""; istkg = 0 }
     inblock {
         line = $0
         if (line ~ /^menuentry /) gsub(/\047gnulinux-/, "\047ocelado-anticheat-", line)
-        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-default[ \t]/) isdefault = 1
+        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-tkgv[0-9][ \t]/) istkg = 1
         block = block line "\n"
-        if ($0 ~ /^}/) { if (isdefault) printf "%s", block; inblock = 0 }
+        if ($0 ~ /^}/) { if (istkg) printf "%s", block; inblock = 0 }
     }'
