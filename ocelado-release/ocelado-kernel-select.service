@@ -1,6 +1,6 @@
 [Unit]
-Description=Ocelado Linux: select the linux-tkg kernel for this CPU (v2/v3)
-ConditionPathExists=!/var/lib/ocelado/kernel-selected
+Description=Ocelado Linux: select the kernel builds for this CPU (v2/v3)
+ConditionPathExists=!/var/lib/ocelado/kernels-selected
 Wants=network-online.target
 After=network-online.target
 

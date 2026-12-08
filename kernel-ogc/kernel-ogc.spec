@@ -7,6 +7,10 @@
 # Config: base = config de kernel-default de Tumbleweed
 #         + config/ogc.config.set / ogc.config.unset de OGC kernel-packages
 #
+# Flavors (_multibuild), as kernel-tkg:
+#   v2 -> kernel-ogcv2 (-march=x86-64-v2)
+#   v3 -> kernel-ogcv3 (-march=x86-64-v3, AVX2): handhelds, most PCs
+#
 #
 # Secure Boot: OBS signs vmlinuz and the modules with the project
 # certificate after the build (pesign-obs-integration):
@@ -17,15 +21,21 @@
 Version:        7.2.14
 # ------------------------------------------------------------------------
 
-%define flavor   ogc
+%define build_flavor @BUILD_FLAVOR@%{nil}
+%if "%{build_flavor}" == ""
+ExclusiveArch:  do_not_build
+%define build_flavor v3
+%endif
+
+%define flavor   ogc%{build_flavor}
 %define krel     %{version}-%{ogcrev}
 %define kfull    %{krel}-%{flavor}
 %define moddir   /usr/lib/modules/%{kfull}
 %define scriptlets /usr/lib/module-init-tools/kernel-scriptlets
 
-Name:           kernel-ogc
+Name:           kernel-%{flavor}
 Release:        0
-Summary:        Open Gaming Collective kernel for handheld/gaming PCs
+Summary:        Open Gaming Collective kernel for handheld/gaming PCs, x86-64-%{build_flavor}
 License:        GPL-2.0-only
 URL:            https://github.com/OpenGamingCollective/linux
 Source0:        linux-%{version}-ogc%{ogcrev}.tar.gz
@@ -68,11 +78,18 @@ Recommends:     kernel-firmware-all
 # install the same files next to the old package and conflict. Updates
 # replace the package; older kernels stay available in previous snapshots.
 Provides:       kernel-base = %{version}
+Provides:       kernel-ogc = %{version}-%{release}
+%if "%{build_flavor}" == "v3"
+# replaces the single kernel-ogc of older Ocelado releases (handhelds and
+# most PCs are v3; ocelado-kernel-select swaps it for v2 on older CPUs)
+Obsoletes:      kernel-ogc < %{version}-%{release}
+%endif
 
 %description
 Linux kernel from the Open Gaming Collective (OGC), with gaming and
 handheld hardware support patches (Bazzite, ChimeraOS, Nobara, PikaOS...).
-Built on top of the openSUSE Tumbleweed kernel-default configuration.
+Built on top of the openSUSE Tumbleweed kernel-default configuration,
+optimized for x86-64-%{build_flavor} CPUs.
 
 %prep
 %setup -q -n linux-%{version}-ogc%{ogcrev}
@@ -128,7 +145,15 @@ fi
 
 export KBUILD_BUILD_HOST=obs
 export KBUILD_BUILD_USER=ogc-handheld
-make %{?_smp_mflags} bzImage modules
+# CPU level of this flavor: the kernel builds with -march=x86-64; KCFLAGS
+# is added after it, so this -march wins (KRUSTFLAGS: same for Rust code)
+make %{?_smp_mflags} bzImage modules \
+     KCFLAGS="-march=x86-64-%{build_flavor}" \
+     KRUSTFLAGS="-Ctarget-cpu=x86-64-%{build_flavor}"
+if ! grep -q -- "-march=x86-64-%{build_flavor}" init/.main.o.cmd; then
+    echo "ERROR: init/main.o was not built with -march=x86-64-%{build_flavor}" >&2
+    exit 1
+fi
 
 %install
 # signed by OBS after the build with the project key (see %build)

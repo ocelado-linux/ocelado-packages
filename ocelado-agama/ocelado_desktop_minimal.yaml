@@ -22,6 +22,9 @@ software:
   optional_patterns: []
   user_patterns: []
   mandatory_packages:
+    # OGC kernel for every CPU; ocelado-kernel-select swaps it for
+    # kernel-ogcv3 on first boot when the CPU supports it (as linux-tkg)
+    - kernel-ogcv2
     - NetworkManager
     - openSUSE-repos-Tumbleweed
     - sudo-policy-wheel-auth-self

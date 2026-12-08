@@ -19,7 +19,7 @@
 set -u
 if [ "${1:-}" = --record ]; then
     case "$(uname -r)" in
-        *-ogc)   t=ogc ;;
+        *-ogc|*-ogcv[0-9]) t=ogc ;;
         *-tkgv*) t=tkg ;;
         *)       exit 0 ;;
     esac
@@ -40,10 +40,12 @@ if [ -z "$flavor" ]; then
 fi
 
 newest() { ls -1 $1 2>/dev/null | sort -V | tail -n1; }
+# OGC: kernel-ogcv2/v3 (*-ogcv2, *-ogcv3) and the older kernel-ogc (*-ogc)
+ogc_glob='/boot/vmlinuz-*-ogc /boot/vmlinuz-*-ogcv[0-9]'
 case "$flavor" in
     tkg) top="$(newest '/boot/vmlinuz-*-tkgv[0-9]')"
-         [ -n "$top" ] || top="$(newest '/boot/vmlinuz-*-ogc')" ;;
-    *)   top="$(newest '/boot/vmlinuz-*-ogc')"
+         [ -n "$top" ] || top="$(newest "$ogc_glob")" ;;
+    *)   top="$(newest "$ogc_glob")"
          [ -n "$top" ] || top="$(newest '/boot/vmlinuz-*-tkgv[0-9]')" ;;
 esac
 

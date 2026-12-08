@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261109
+Version:        20261110
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -483,9 +483,9 @@ Requires:       pattern() = ogc_handheld_base
 Requires:       pattern() = ogc_handheld_kde
 # ogc: both kernels, chosen in GRUB (it boots the type used last; OGC
 # before the first choice). OGC: handheld patches (Open Gaming Collective)
-Requires:       kernel-ogc
+Requires:       kernel-ogcv3
 # linux-tkg (BORE). Every supported handheld (Steam Deck Zen 2, AOKZOE A1X
-# Zen 3) is x86-64-v3
+# Zen 4/Zen 5) is x86-64-v3, also for OGC
 Requires:       kernel-tkgv3
 # ogc: Factory gamescope / gamescope-session-plus instead of Yuga's forks
 Requires:       gamescope
@@ -531,7 +531,7 @@ Requires:       pattern() = ogc_handheld_kde
 Requires:       (kernel-tkgv2 or kernel-tkgv3)
 # ogc: OGC kernel too, chosen in GRUB (it boots the type used last; tkg
 # before the first choice)
-Requires:       kernel-ogc
+Requires:       (kernel-ogcv2 or kernel-ogcv3)
 # SDDM login screen, background updates, kernel selection
 Requires:       ocelado-config-desktop
 # ogc: GPU control (fans, power limit, clocks, undervolt) for AMD/Nvidia;
@@ -557,7 +557,7 @@ Requires:       pattern() = ogc_handheld_base_core
 Requires:       pattern() = ogc_handheld_kde_core
 # same kernels and system configuration as ogc_handheld_desktop
 Requires:       (kernel-tkgv2 or kernel-tkgv3)
-Requires:       kernel-ogc
+Requires:       (kernel-ogcv2 or kernel-ogcv3)
 Requires:       ocelado-config-desktop
 # apps from Flatpak (no Discover: flatpak CLI / Flathub)
 Requires:       flatpak

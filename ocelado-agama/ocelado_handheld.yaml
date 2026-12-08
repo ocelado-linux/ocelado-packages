@@ -36,7 +36,7 @@ software:
   optional_packages: [ os-prober ]
   base_product: openSUSE
   # default kernel; the pattern adds the second one (both selectable in GRUB)
-  kernel: kernel-ogc
+  kernel: kernel-ogcv3
 
 storage:
   space_policy: delete
