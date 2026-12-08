@@ -60,9 +60,12 @@ status() {
     grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null && pass "kernel lockdown" || fail "kernel lockdown off"
     [ "$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)" = 1 ] && pass "kexec disabled" || fail "kexec enabled"
     local types; types=$(cat /sys/kernel/iommu_groups/*/type 2>/dev/null | sort -u | tr '\n' ' ')
+    # the default domain is what counts: a few devices are always
+    # identity-mapped (firmware unity maps, driver quirks)
     if [ -z "$types" ]; then fail "IOMMU not active"
-    elif [[ " $types" == *" identity "* ]]; then fail "IOMMU in passthrough ($types)"
-    else pass "IOMMU translating ($types)"; fi
+    elif [[ " $types" == *" DMA"* ]] && ! has_arg iommu.passthrough=1 && ! has_arg iommu=pt; then
+        pass "IOMMU translating (domains: $types)"
+    else fail "IOMMU in passthrough (domains: $types)"; fi
     grep -qw bpf /sys/kernel/security/lsm 2>/dev/null && pass "BPF LSM" || fail "BPF LSM not active"
     [ -e /sys/kernel/btf/vmlinux ] && pass "kernel BTF" || fail "kernel without BTF (update the kernel)"
     local t; t=$(cat /proc/sys/kernel/tainted)
