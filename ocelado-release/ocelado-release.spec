@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.37
+Version:        1.38
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -63,6 +63,8 @@ Source32:       ocelado-eac-binary.path
 # and the command that enrolls it as a MOK
 Source33:       ocelado-secureboot-enroll
 Source34:       ocelado-secureboot-ca.der
+# Easy Anti-Cheat v2: status / setup (installs ocelado-anticheat) / boot
+Source35:       ocelado-eac
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -165,6 +167,7 @@ install -D -m 0644 %{SOURCE26} %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
 install -D -m 0755 %{SOURCE28} %{buildroot}%{_sysconfdir}/grub.d/11_ocelado_anticheat
+install -D -m 0755 %{SOURCE35} %{buildroot}%{_bindir}/ocelado-eac
 # system extensions: unmerged during transactional-update (boo#1232614);
 # Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
 install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
@@ -172,6 +175,7 @@ install -D -m 0755 %{SOURCE30} %{buildroot}%{_sbindir}/ocelado-update
 install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
 install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
 install -D -m 0755 %{SOURCE33} %{buildroot}%{_sbindir}/ocelado-secureboot-enroll
+%{_bindir}/ocelado-eac
 install -D -m 0644 %{SOURCE34} %{buildroot}%{_datadir}/ocelado/secureboot/ocelado-secureboot-ca.der
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in

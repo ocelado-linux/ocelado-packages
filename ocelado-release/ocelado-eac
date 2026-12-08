@@ -1,0 +1,103 @@
+#!/bin/bash
+# Ocelado Linux: Easy Anti-Cheat Linux v2 helper.
+#   ocelado-eac status   check every EAC v2 requirement (default)
+#   ocelado-eac setup    install what is missing, step by step
+#   ocelado-eac boot     restart once into "Ocelado Linux (anti-cheat)"
+set -uo pipefail
+ca_der=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
+entry=ocelado-anticheat-simple
+grubenv=/boot/writable/grubenv
+
+ok=0; bad=0
+pass() { printf '  \e[32mOK\e[0m    %s\n' "$*"; ok=$((ok+1)); }
+fail() { printf '  \e[31mNO\e[0m    %s\n' "$*"; bad=$((bad+1)); }
+note() { printf '        %s\n' "$*"; }
+need_root() { [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"; }
+cmdline=$(cat /proc/cmdline)
+has_arg() { [[ " $cmdline " == *" $1 "* ]]; }
+
+status() {
+    echo "Firmware"
+    [ -d /sys/firmware/efi ] && pass "UEFI boot" || fail "not booted in UEFI mode"
+    if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then pass "Secure Boot enabled"
+    else fail "Secure Boot disabled"; note "enable it in the firmware settings (UEFI Firmware Settings in the boot menu)"; fi
+    if [ -e /dev/tpmrm0 ] && [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ]; then pass "TPM 2.0"
+    else fail "no TPM 2.0"; note "enable fTPM (AMD) or PTT (Intel) in the firmware settings"; fi
+    if [ -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then pass "measured boot (TPM event log)"
+    else fail "no TPM event log (measured boot)"; fi
+    if [ -e /sys/firmware/acpi/tables/IVRS ] || [ -e /sys/firmware/acpi/tables/DMAR ]; then pass "IOMMU available in firmware"
+    else fail "IOMMU off in firmware"; note "enable IOMMU / AMD-Vi / VT-d in the firmware settings"; fi
+
+    echo "Keys"
+    if [ -f "$ca_der" ] && mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then pass "Ocelado Linux Secure Boot CA enrolled"
+    else fail "Ocelado Linux Secure Boot CA not enrolled"; note "run: ocelado-eac setup"; fi
+    local others
+    others=$(mokutil --list-enrolled 2>/dev/null | sed -n 's/^ *Subject: //p' | grep -v 'Ocelado Linux Secure Boot CA\|openSUSE Secure Boot CA' || true)
+    if [ -z "$others" ]; then pass "no other MOK keys"
+    else fail "other MOK keys enrolled (EAC accepts only well-known keys):"; while read -r l; do note "$l"; done <<<"$others"
+         note "remove them with: sudo mokutil --delete <cert>"; fi
+
+    echo "Running kernel ($(uname -r))"
+    case "$(uname -r)" in *-tkgv[0-9]|*-ogcv[0-9]) pass "Ocelado kernel" ;; *) fail "not an Ocelado kernel" ;; esac
+    if has_arg lockdown=integrity && has_arg iommu.passthrough=0; then pass "booted from the anti-cheat entry"
+    else fail "not booted from the anti-cheat entry"; note "run: ocelado-eac boot"; fi
+    grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null && pass "kernel lockdown" || fail "kernel lockdown off"
+    [ "$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)" = 1 ] && pass "kexec disabled" || fail "kexec enabled"
+    local types; types=$(cat /sys/kernel/iommu_groups/*/type 2>/dev/null | sort -u | tr '\n' ' ')
+    if [ -z "$types" ]; then fail "IOMMU not active"
+    elif [[ " $types" == *" identity "* ]]; then fail "IOMMU in passthrough ($types)"
+    else pass "IOMMU translating ($types)"; fi
+    grep -qw bpf /sys/kernel/security/lsm 2>/dev/null && pass "BPF LSM" || fail "BPF LSM not active"
+    [ -e /sys/kernel/btf/vmlinux ] && pass "kernel BTF" || fail "kernel without BTF (update the kernel)"
+    local t; t=$(cat /proc/sys/kernel/tainted)
+    [ "$t" = 0 ] && pass "kernel not tainted" || fail "kernel tainted ($t)"
+
+    echo "Easy Anti-Cheat service"
+    if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then pass "easyanticheat_eos installed"
+    else fail "easyanticheat_eos not installed"; note "launch the game once and accept 'Easy Anti-Cheat service required'"; fi
+
+    echo
+    if [ "$bad" = 0 ]; then echo "Everything EAC Linux v2 checks is in place."
+    else echo "$bad problem(s). Fix them in that order; 'ocelado-eac setup' does the software part."; fi
+    [ "$bad" = 0 ]
+}
+
+setup() {
+    need_root setup "$@"
+    [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
+    local reboot=
+    if ! rpm -q ocelado-anticheat >/dev/null 2>&1; then
+        echo "Installing ocelado-anticheat (boot entries)..."
+        ocelado-update pkg install ocelado-anticheat || exit 1
+        reboot=1
+    fi
+    if ! mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then
+        ocelado-secureboot-enroll || exit 1
+        reboot=1
+    fi
+    echo
+    if [ -n "$reboot" ]; then
+        echo "Restart now (enroll the key on the blue screen if asked), enable"
+        echo "Secure Boot, TPM and IOMMU in the firmware settings, then run:"
+        echo "  ocelado-eac boot"
+    else
+        echo "Software part done. Check the rest with: ocelado-eac status"
+    fi
+}
+
+boot() {
+    need_root boot "$@"
+    grep -q "'$entry'" /boot/grub2/grub.cfg 2>/dev/null \
+        || { echo "No anti-cheat entry in the boot menu: run ocelado-eac setup first." >&2; exit 1; }
+    grub2-editenv "$grubenv" set next_entry="$entry" || exit 1
+    echo "Restarting into Ocelado Linux (anti-cheat)... (only this once)"
+    systemctl reboot
+}
+
+case "${1:-status}" in
+    status) status ;;
+    setup) shift; setup "$@" ;;
+    boot) shift; boot "$@" ;;
+    -h|--help|help) sed -n '2,5p' "$0" | sed 's/^# \?//' ;;
+    *) echo "usage: ocelado-eac [status|setup|boot]" >&2; exit 2 ;;
+esac

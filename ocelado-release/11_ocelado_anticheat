@@ -5,6 +5,7 @@
 # Ocelado OBS project key) with the boot options EAC requires. The normal
 # entries (OGC, linux-tkg) are not touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
+#   module.sig_enforce=1              only signed modules (as EAC setups do)
 #   intel_iommu=on                    EAC checks for it on the command line (also on AMD)
 #                                     with passthrough by default)
 #   lockdown=integrity                kernel lockdown
@@ -33,7 +34,7 @@ strip_taint() {
 GRUB_CMDLINE_LINUX="$(strip_taint "${GRUB_CMDLINE_LINUX:-}")"
 export GRUB_CMDLINE_LINUX
 
-extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 intel_iommu=on lockdown=integrity sysctl.kernel.kexec_load_disabled=1"
+extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 intel_iommu=on lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
 
 GRUB_CMDLINE_LINUX_DEFAULT="$(strip_taint "${GRUB_CMDLINE_LINUX_DEFAULT:-}") $extra" \
 GRUB_DISTRIBUTOR="Ocelado Linux (anti-cheat)" \
@@ -50,6 +51,9 @@ GRUB_TOP_LEVEL= \
     inblock {
         line = $0
         if (line ~ /^menuentry /) gsub(/\047gnulinux-/, "\047ocelado-anticheat-", line)
+        # no savedefault: with GRUB_DEFAULT=saved one anti-cheat boot would
+        # make it the default for every boot after
+        if (line ~ /^[ \t]*savedefault[ \t]*$/) next
         if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-(tkg|ogc)v[0-9][ \t]/) keep = 1
         block = block line "\n"
         if ($0 ~ /^}/) { if (keep) blocks[n++] = block; inblock = 0 }
