@@ -175,7 +175,6 @@ install -D -m 0755 %{SOURCE30} %{buildroot}%{_sbindir}/ocelado-update
 install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
 install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
 install -D -m 0755 %{SOURCE33} %{buildroot}%{_sbindir}/ocelado-secureboot-enroll
-%{_bindir}/ocelado-eac
 install -D -m 0644 %{SOURCE34} %{buildroot}%{_datadir}/ocelado/secureboot/ocelado-secureboot-ca.der
 # CA certificates where software built for SteamOS/Debian/Fedora looks for
 # them (Decky Loader's bundled Python, Decky plugins): openSUSE keeps them in
@@ -380,6 +379,7 @@ fi
 %{_unitdir}/ocelado-eac-binary.service
 %{_unitdir}/ocelado-eac-binary.path
 %{_sbindir}/ocelado-secureboot-enroll
+%{_bindir}/ocelado-eac
 %dir %{_datadir}/ocelado
 %{_datadir}/ocelado/secureboot
 %dir %{_prefix}/lib/modules-load.d
