@@ -1,9 +1,10 @@
 #!/bin/sh
 # Ocelado Linux: "anti-cheat" boot entries for Easy Anti-Cheat Linux v2.
 #
-# Copies of the linux-tkg and OGC entries (kernel and modules signed with the
-# Ocelado OBS project key) with the boot options EAC requires. The normal
-# entries (OGC, linux-tkg) are not touched:
+# Copies of the openSUSE kernel-default entries (kernel and modules signed
+# by the openSUSE Secure Boot CA, a key Easy Anti-Cheat accepts) with the
+# boot options EAC requires. The normal entries (OGC, linux-tkg) are not
+# touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
 #   module.sig_enforce=1              only signed modules (as EAC setups do)
 #   intel_iommu=on                    EAC checks for it on the command line (also on AMD)
@@ -22,7 +23,7 @@
 set -e
 
 found=
-for k in /boot/vmlinuz-*-tkgv[0-9] /boot/vmlinuz-*-ogcv[0-9]; do
+for k in /boot/vmlinuz-*-default; do
     [ -e "$k" ] && found=1
 done
 [ -n "$found" ] || exit 0
@@ -42,7 +43,7 @@ GRUB_DISABLE_SUBMENU=true \
 GRUB_DISABLE_RECOVERY=true \
 GRUB_TOP_LEVEL= \
     /etc/grub.d/10_linux | awk '
-    # Keep only the menuentry blocks that boot a linux-tkg or OGC kernel,
+    # Keep only the menuentry blocks that boot the openSUSE kernel-default,
     # with their own ids so they do not clash with the normal entries, and
     # lay them out like the normal menu: "Ocelado Linux (anti-cheat)" boots
     # the newest one, "Advanced options for Ocelado Linux (anti-cheat)"
@@ -54,7 +55,7 @@ GRUB_TOP_LEVEL= \
         # no savedefault: with GRUB_DEFAULT=saved one anti-cheat boot would
         # make it the default for every boot after
         if (line ~ /^[ \t]*savedefault[ \t]*$/) next
-        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-(tkg|ogc)v[0-9][ \t]/) keep = 1
+        if (line ~ /^[ \t]*linux(efi)?[ \t]/ && line ~ /-default[ \t]/) keep = 1
         block = block line "\n"
         if ($0 ~ /^}/) { if (keep) blocks[n++] = block; inblock = 0 }
     }

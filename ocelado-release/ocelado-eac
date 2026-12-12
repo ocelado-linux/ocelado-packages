@@ -54,7 +54,7 @@ status() {
     fi
 
     echo "Running kernel ($(uname -r))"
-    case "$(uname -r)" in *-tkgv[0-9]|*-ogcv[0-9]) pass "Ocelado kernel" ;; *) fail "not an Ocelado kernel" ;; esac
+    case "$(uname -r)" in *-default) pass "openSUSE kernel-default (openSUSE Secure Boot CA)" ;; *) fail "not kernel-default: the anti-cheat entries boot it"; note "run: ocelado-eac boot" ;; esac
     if has_arg lockdown=integrity && has_arg iommu.passthrough=0; then pass "booted from the anti-cheat entry"
     else fail "not booted from the anti-cheat entry"; note "run: ocelado-eac boot"; fi
     grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null && pass "kernel lockdown" || fail "kernel lockdown off"
