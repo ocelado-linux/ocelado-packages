@@ -29,8 +29,12 @@ status() {
     else fail "IOMMU off in firmware"; note "enable IOMMU / AMD-Vi / VT-d in the firmware settings"; fi
 
     echo "Keys"
-    if [ -f "$ca_der" ] && mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then pass "Ocelado Linux Secure Boot CA enrolled"
-    else fail "Ocelado Linux Secure Boot CA not enrolled"; note "run: ocelado-eac setup"; fi
+    # the anti-cheat entries boot kernel-default (openSUSE key) until Epic
+    # lists the Ocelado CA, and EAC refuses MOK keys it does not know
+    if [ -f "$ca_der" ] && mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then
+        fail "Ocelado Linux Secure Boot CA enrolled: EAC does not accept it yet"
+        note "for EAC: sudo mokutil --delete $ca_der (Ocelado kernels then need Secure Boot off)"
+    else pass "no Ocelado CA in MOK (not accepted by EAC yet)"; fi
     local others
     others=$(mokutil --list-enrolled 2>/dev/null | sed -n 's/^ *Subject: //p' | grep -v 'Ocelado Linux Secure Boot CA\|openSUSE Secure Boot CA' || true)
     if [ -z "$others" ]; then pass "no other MOK keys"
@@ -69,7 +73,13 @@ status() {
     grep -qw bpf /sys/kernel/security/lsm 2>/dev/null && pass "BPF LSM" || fail "BPF LSM not active"
     [ -e /sys/kernel/btf/vmlinux ] && pass "kernel BTF" || fail "kernel without BTF (update the kernel)"
     local t; t=$(cat /proc/sys/kernel/tainted)
-    [ "$t" = 0 ] && pass "kernel not tainted" || fail "kernel tainted ($t)"
+    if [ "$t" = 0 ]; then pass "kernel not tainted"
+    else
+        fail "kernel tainted ($t)"
+        for f in /sys/module/*/taint; do
+            [ -s "$f" ] && note "module $(basename "$(dirname "$f")"): $(cat "$f")"
+        done
+    fi
 
     echo "Easy Anti-Cheat service"
     if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then pass "easyanticheat_eos installed"

@@ -6,6 +6,7 @@
 # boot options EAC requires. The normal entries (OGC, linux-tkg) are not
 # touched:
 #   iommu.passthrough=0               IOMMU translating (Tumbleweed builds
+#   module_blacklist=ryzen_smu        out-of-tree module (taints the kernel)
 #   module.sig_enforce=1              only signed modules (as EAC setups do)
 #   intel_iommu=on                    EAC checks for it on the command line (also on AMD)
 #                                     with passthrough by default)
@@ -35,7 +36,7 @@ strip_taint() {
 GRUB_CMDLINE_LINUX="$(strip_taint "${GRUB_CMDLINE_LINUX:-}")"
 export GRUB_CMDLINE_LINUX
 
-extra="amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 intel_iommu=on lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
+extra="module_blacklist=ryzen_smu amdgpu.ppfeaturemask=0xfff7bfff iommu.passthrough=0 intel_iommu=on lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1"
 
 GRUB_CMDLINE_LINUX_DEFAULT="$(strip_taint "${GRUB_CMDLINE_LINUX_DEFAULT:-}") $extra" \
 GRUB_DISTRIBUTOR="Ocelado Linux (anti-cheat)" \
