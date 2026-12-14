@@ -24,6 +24,7 @@ URL:            https://github.com/ocelado-linux/deckifier
 Source0:        %{name}-%{version}.tar.xz
 Source1:        gamescope-powerbuttond.conf
 Source2:        powerbuttond-gamescope.conf
+Source3:        gamescope-wait-network.conf
 BuildRequires:  polkit
 # symlinks in /etc/skel point to steam.desktop: needed by the brp symlink check
 BuildRequires:  steam
@@ -71,6 +72,7 @@ mkdir -p %{buildroot}/etc/sddm.conf.d
 # power button in Game Mode: steamos-powerbuttond started with the session
 install -D -m 0644 %{SOURCE1} %{buildroot}/usr/lib/systemd/user/gamescope-session-plus@.service.d/50-ogc-powerbuttond.conf
 install -D -m 0644 %{SOURCE2} %{buildroot}/usr/lib/systemd/user/steamos-powerbuttond.service.d/50-ogc-gamescope.conf
+install -D -m 0644 %{SOURCE3} %{buildroot}/usr/lib/systemd/user/gamescope-session-plus@.service.d/40-ocelado-wait-network.conf
 # steam-browser registered Steam as the default web browser (http/https),
 # so it showed up as "steam-browser" in the Plasma favorites: drop it
 rm -f %{buildroot}/usr/share/applications/steam-browser.desktop
