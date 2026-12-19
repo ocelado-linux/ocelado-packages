@@ -9,45 +9,20 @@
 #    LVM, encryption) GRUB_DEFAULT=0 is used instead.
 #  - the remembered entry names a kernel version, so after a kernel update
 #    it is gone and GRUB falls back to the first entry: GRUB_TOP_LEVEL puts
-#    the newest kernel of the type booted last (ogc / tkg, recorded at boot
-#    by ocelado-kernel-flavor.service) first
-# Default type before any boot: tkg on Desktop, ogc on handhelds.
+#    the newest kernel-default first (Ocelado uses openSUSE's kernel only)
 # Called by rpm triggers when kernels are installed/removed in /boot.
 #   --refresh   also regenerate grub.cfg if anything changed (now or in an
 #               earlier call of the same transaction)
 #   --record    (at boot) save the type of the running kernel
 set -u
 if [ "${1:-}" = --record ]; then
-    case "$(uname -r)" in
-        *-ogc|*-ogcv[0-9]) t=ogc ;;
-        *-tkgv*) t=tkg ;;
-        *)       exit 0 ;;
-    esac
-    mkdir -p /var/lib/ocelado
-    echo "$t" > /var/lib/ocelado/kernel-flavor
-    exit 0
+    exit 0   # kernel type no longer matters: kernel-default only
 fi
 f=/etc/default/grub
 [ -f "$f" ] || exit 0
 
-flavor="$(cat /var/lib/ocelado/kernel-flavor 2>/dev/null)"
-if [ -z "$flavor" ]; then
-    if [ -e /usr/lib/systemd/system-preset/81-ocelado-desktop.preset ]; then
-        flavor=tkg
-    else
-        flavor=ogc
-    fi
-fi
-
 newest() { ls -1 $1 2>/dev/null | sort -V | tail -n1; }
-# OGC: kernel-ogcv2/v3 (*-ogcv2, *-ogcv3) and the older kernel-ogc (*-ogc)
-ogc_glob='/boot/vmlinuz-*-ogc /boot/vmlinuz-*-ogcv[0-9]'
-case "$flavor" in
-    tkg) top="$(newest '/boot/vmlinuz-*-tkgv[0-9]')"
-         [ -n "$top" ] || top="$(newest "$ogc_glob")" ;;
-    *)   top="$(newest "$ogc_glob")"
-         [ -n "$top" ] || top="$(newest '/boot/vmlinuz-*-tkgv[0-9]')" ;;
-esac
+top="$(newest '/boot/vmlinuz-*-default')"
 
 changed=0
 set_var() {   # set_var NAME VALUE (quoted value)
@@ -96,7 +71,7 @@ fi
 # (--refresh): remember a change made by a file trigger until then
 pending=/var/lib/rpm-state/ocelado/grub-refresh
 if [ "$changed" = 1 ]; then
-    echo "ocelado: GRUB default kernel type '$flavor' -> ${top:-none}"
+    echo "ocelado: GRUB default kernel -> ${top:-none}"
     mkdir -p "${pending%/*}" && touch "$pending"
 fi
 [ "${1:-}" = --refresh ] && [ -e "$pending" ] || exit 0

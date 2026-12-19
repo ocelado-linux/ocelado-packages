@@ -2,11 +2,11 @@
 # (based on Kalpa: immutable Plasma desktop on openSUSE Tumbleweed)
 id: Ocelado_Desktop_Minimal
 name: Ocelado Linux Desktop Minimal
-description: "Bare KDE Plasma (Konsole, Dolphin and Flatpak only) for users who want to build their own setup, on an immutable openSUSE Tumbleweed base with the linux-tkg (BORE) and OGC kernels."
+description: "Bare KDE Plasma (Konsole, Dolphin and Flatpak only) for users who want to build their own setup, on an immutable openSUSE Tumbleweed base."
 icon: Ocelado.svg
 translations:
   description:
-    es: "KDE Plasma mínimo (solo Konsole, Dolphin y Flatpak) para quien quiera montarse su propio escritorio, sobre una base inmutable de openSUSE Tumbleweed con los kernels linux-tkg (BORE) y OGC."
+    es: "KDE Plasma mínimo (solo Konsole, Dolphin y Flatpak) para quien quiera montarse su propio escritorio, sobre una base inmutable de openSUSE Tumbleweed."
 software:
   installation_repositories:
     - url: https://download.opensuse.org/tumbleweed/repo/oss/
@@ -22,9 +22,6 @@ software:
   optional_patterns: []
   user_patterns: []
   mandatory_packages:
-    # OGC kernel for every CPU; ocelado-kernel-select swaps it for
-    # kernel-ogcv3 on first boot when the CPU supports it (as linux-tkg)
-    - kernel-ogcv2
     - NetworkManager
     - openSUSE-repos-Tumbleweed
     - sudo-policy-wheel-auth-self
@@ -36,8 +33,8 @@ software:
     - openssh-server
   optional_packages: [ os-prober ]
   base_product: openSUSE
-  # default kernel; the pattern adds the second one (both selectable in GRUB)
-  kernel: kernel-tkgv2
+  # openSUSE kernel (Secure Boot and Easy Anti-Cheat friendly)
+  kernel: kernel-default
 
 storage:
   space_policy: delete

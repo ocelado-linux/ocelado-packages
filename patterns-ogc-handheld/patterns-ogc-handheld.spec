@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261212
+Version:        20261219
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -33,12 +33,7 @@ Provides:       pattern-order() = 9199
 Conflicts:      lightdm
 Conflicts:      lightdm-gtk-greeter
 Conflicts:      lightdm-kde-greeter
-# ogc: no openSUSE default kernel, every edition brings its own
-# (OGC + linux-tkg on every edition, chosen in GRUB);
-# on updates "dup" removes a kernel-default left from older images.
-# Allowed with ocelado-anticheat: its boot entries use kernel-default
-# (signed by openSUSE, a key Easy Anti-Cheat Linux v2 accepts)
-Conflicts:      (kernel-default unless ocelado-anticheat)
+# openSUSE kernel-default (no -base: it lacks drivers handhelds need)
 Conflicts:      kernel-default-base
 
 ### Packages formerly provided by minimal_base
@@ -201,10 +196,9 @@ Requires:       at-spi2-core
 Requires:       xdg-user-dirs-gtk
 Requires:       power-profiles-daemon
 
-### Kernel: chosen per edition (ogc: no kernel-default)
-#   every edition: kernel-ogc + linux-tkg (BORE), selectable in GRUB
-#   handhelds (ogc_handheld_gamemode): kernel-tkgv3, OGC first by default
-#   desktop (ogc_handheld_desktop): kernel-tkgv2/v3, tkg first by default
+### Kernel: openSUSE kernel-default in every edition (signed by openSUSE:
+### works with Secure Boot and Easy Anti-Cheat Linux v2)
+Requires:       kernel-default
 ### systemd-zram stuff
 Requires:       systemd-zram-service
 
@@ -481,12 +475,6 @@ Provides:       pattern-icon() = pattern-kubic
 Provides:       pattern-order() = 9205
 Requires:       pattern() = ogc_handheld_base
 Requires:       pattern() = ogc_handheld_kde
-# ogc: both kernels, chosen in GRUB (it boots the type used last; OGC
-# before the first choice). OGC: handheld patches (Open Gaming Collective)
-Requires:       kernel-ogcv3
-# linux-tkg (BORE). Every supported handheld (Steam Deck Zen 2, AOKZOE A1X
-# Zen 4/Zen 5) is x86-64-v3, also for OGC
-Requires:       kernel-tkgv3
 # ogc: Factory gamescope / gamescope-session-plus instead of Yuga's forks
 Requires:       gamescope
 Requires:       gamescope-session-plus
@@ -516,7 +504,7 @@ session, Game Mode / Desktop Mode switching and Steam integration.
 
 ################################################################
 %package desktop
-Summary:        Ocelado Linux Desktop (KDE Plasma, linux-tkg kernel)
+Summary:        Ocelado Linux Desktop (KDE Plasma)
 Group:          Metapackages
 Provides:       pattern() = ogc_handheld_desktop
 Provides:       pattern-category() = ogc-handheld
@@ -525,14 +513,7 @@ Provides:       pattern-order() = 9240
 Provides:       pattern-visible()
 Requires:       pattern() = ogc_handheld_base
 Requires:       pattern() = ogc_handheld_kde
-# linux-tkg (BORE). The first alternative (v2, runs on any x86-64-v2 CPU)
-# is the one installed; on first boot ocelado-kernel-select swaps it for
-# kernel-tkgv3 when the CPU supports x86-64-v3
-Requires:       (kernel-tkgv2 or kernel-tkgv3)
-# ogc: OGC kernel too, chosen in GRUB (it boots the type used last; tkg
-# before the first choice)
-Requires:       (kernel-ogcv2 or kernel-ogcv3)
-# SDDM login screen, background updates, kernel selection
+# SDDM login screen, background updates
 Requires:       ocelado-config-desktop
 # ogc: GPU control (fans, power limit, clocks, undervolt) for AMD/Nvidia;
 # daemon lactd enabled by ocelado-config-desktop
@@ -541,12 +522,12 @@ Requires:       lact
 Conflicts:      pattern() = ogc_handheld_gamemode
 
 %description desktop
-Ocelado Linux for desktop PCs and laptops: KDE Plasma with the linux-tkg
-kernel, without the Steam Game Mode session.
+Ocelado Linux for desktop PCs and laptops: KDE Plasma, without the Steam
+Game Mode session.
 
 ################################################################
 %package desktop-minimal
-Summary:        Ocelado Linux Desktop Minimal (bare KDE Plasma, linux-tkg kernel)
+Summary:        Ocelado Linux Desktop Minimal (bare KDE Plasma)
 Group:          Metapackages
 Provides:       pattern() = ogc_handheld_desktop_minimal
 Provides:       pattern-category() = ogc-handheld
@@ -555,9 +536,7 @@ Provides:       pattern-order() = 9245
 Provides:       pattern-visible()
 Requires:       pattern() = ogc_handheld_base_core
 Requires:       pattern() = ogc_handheld_kde_core
-# same kernels and system configuration as ogc_handheld_desktop
-Requires:       (kernel-tkgv2 or kernel-tkgv3)
-Requires:       (kernel-ogcv2 or kernel-ogcv3)
+# same system configuration as ogc_handheld_desktop
 Requires:       ocelado-config-desktop
 # apps from Flatpak (no Discover: flatpak CLI / Flathub)
 Requires:       flatpak

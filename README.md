@@ -13,14 +13,14 @@ and desktop PCs. One folder per package of the OBS project
 | `ocelado-agama` | Agama installer products and branding |
 | `ocelado-installer` | Installer ISO: openSUSE's agama-installer image (agama-project/agama, `live/src`) with the Ocelado products |
 | `deckifier` | Game Mode / Desktop Mode switching; sources in [ocelado-linux/deckifier](https://github.com/ocelado-linux/deckifier) |
-| `kernel-ogc`, `kernel-tkg` | OGC and linux-tkg (BORE) kernels |
+| `kernel-ogc`, `kernel-tkg` (+ `-signed`) | Retired: Ocelado uses openSUSE's `kernel-default`. Kept here, not synced |
 | `plymouth-theme-ibm` | Default boot splash |
 | `jupiter-hw-support`, `steam-jupiter-bootstrap` | Steam Deck support |
 | `ogc-handheld-image` | KIWI disk image (build disabled, replaced by the installer) |
 
 Notes:
 
-- `kernel-ogc`, `kernel-tkg`, `jupiter-hw-support`, `steam-jupiter-bootstrap`:
+- `jupiter-hw-support`, `steam-jupiter-bootstrap`:
   versions and sources are updated on OBS by
   [ogc-kernel-updater-obs](https://github.com/ocelado-linux/ogc-kernel-updater-obs);
   OBS has the current values.
@@ -36,7 +36,7 @@ Edit the package folder here and push to `main`. The workflow
 (`scripts/sync-to-obs.sh`), which rebuilds them. To resend packages by hand:
 Actions → *Sync packages to OBS* → **Run workflow** (empty = all).
 
-Synced: `deckifier`, `kernel-ogc`, `kernel-tkg`, `ocelado-agama`, `ocelado-installer`,
+Synced: `deckifier`, `ocelado-agama`, `ocelado-installer`,
 `ocelado-plasma-fixes`, `ocelado-release`, `patterns-ogc-handheld`,
 `plymouth-theme-ibm`. For the kernels only the spec body comes from here: the
 version lines, `_service` and source tarballs stay as the updater left them on

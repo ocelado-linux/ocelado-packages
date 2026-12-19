@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.42
+Version:        1.43
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -32,8 +32,6 @@ Source10:       ocelado-firstboot.service
 Source11:       81-ocelado-gamemode.preset
 Source12:       81-ocelado-desktop.preset
 Source13:       10-ocelado-desktop.conf
-Source14:       ocelado-kernel-select
-Source15:       ocelado-kernel-select.service
 Source16:       ocelado-grub-default
 Source17:       ocelado-kernel-flavor.service
 Source18:       20-ocelado-greeter.conf
@@ -85,6 +83,14 @@ Requires:       dbus-1
 Requires:       zram-generator
 # ocelado-secureboot-enroll
 Requires:       mokutil
+# Ocelado uses openSUSE's kernel-default only (signed by openSUSE, works
+# with Secure Boot and Easy Anti-Cheat): remove the custom kernels
+Requires:       kernel-default
+Obsoletes:      kernel-ogc
+Obsoletes:      kernel-ogcv2
+Obsoletes:      kernel-ogcv3
+Obsoletes:      kernel-tkgv2
+Obsoletes:      kernel-tkgv3
 # SDDM login screen on Wayland (KWin), Breeze theme (plasma6-desktop)
 Requires:       kwin6
 Requires(post): systemd
@@ -220,8 +226,6 @@ install -D -m 0644 %{SOURCE11} %{buildroot}%{_presetdir}/81-ocelado-gamemode.pre
 # Desktop edition
 install -D -m 0644 %{SOURCE12} %{buildroot}%{_presetdir}/81-ocelado-desktop.preset
 install -D -m 0644 %{SOURCE13} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
-install -D -m 0755 %{SOURCE14} %{buildroot}%{_libexecdir}/ocelado/kernel-select
-install -D -m 0644 %{SOURCE15} %{buildroot}%{_unitdir}/ocelado-kernel-select.service
 
 %pre
 %service_add_pre ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path
@@ -307,11 +311,7 @@ if [ -e %{_localstatedir}/lib/rpm-state/ocelado/setup-gamemode ]; then
 fi
 %{_libexecdir}/ocelado/apply-branding || :
 
-%pre -n ocelado-config-desktop
-%service_add_pre ocelado-kernel-select.service
-
 %post -n ocelado-config-desktop
-%service_add_post ocelado-kernel-select.service
 if [ "$1" -eq 1 ]; then
     mkdir -p %{_localstatedir}/lib/rpm-state/ocelado
     touch %{_localstatedir}/lib/rpm-state/ocelado/setup-desktop
@@ -323,12 +323,6 @@ if [ -e %{_localstatedir}/lib/rpm-state/ocelado/setup-desktop ]; then
     rm -f %{_localstatedir}/lib/rpm-state/ocelado/setup-desktop
 fi
 %{_libexecdir}/ocelado/apply-branding || :
-
-%preun -n ocelado-config-desktop
-%service_del_preun ocelado-kernel-select.service
-
-%postun -n ocelado-config-desktop
-%service_del_postun_without_restart ocelado-kernel-select.service
 
 %post -n ocelado-anticheat
 mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
@@ -402,8 +396,6 @@ fi
 %files -n ocelado-config-desktop
 %{_presetdir}/81-ocelado-desktop.preset
 %{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
-%{_libexecdir}/ocelado/kernel-select
-%{_unitdir}/ocelado-kernel-select.service
 
 %files -n ocelado-anticheat
 %config %{_sysconfdir}/grub.d/11_ocelado_anticheat

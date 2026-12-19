@@ -120,14 +120,10 @@
         <package name="patterns-ogc-handheld-deck"/>
     </packages>
     <!-- desktop PCs / laptops: KDE Plasma only, no gamescope session.
-         Pattern ogc_handheld_desktop: linux-tkg kernel (v2 installed, swapped
-         for v3 on first boot when the CPU supports it), SDDM login screen,
-         background updates -->
+         Pattern ogc_handheld_desktop: openSUSE kernel-default, SDDM login
+         screen, background updates -->
     <packages type="image" profiles="Desktop">
         <package name="patterns-ogc-handheld-desktop"/>
-        <!-- explicit kernel (OBS does not pick between alternatives);
-             swapped for kernel-tkgv3 on first boot when the CPU supports it -->
-        <package name="kernel-tkgv2"/>
     </packages>
     <packages type="bootstrap">
         <package name="gawk"/>
