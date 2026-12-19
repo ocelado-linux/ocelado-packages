@@ -77,7 +77,8 @@ status() {
     else
         fail "kernel tainted ($t)"
         for f in /sys/module/*/taint; do
-            [ -s "$f" ] && note "module $(basename "$(dirname "$f")"): $(cat "$f")"
+            t=$(tr -d '[:space:]' < "$f" 2>/dev/null)
+            [ -n "$t" ] && note "module $(basename "$(dirname "$f")"): $t (O = out of tree, E = unsigned)"
         done
     fi
 
