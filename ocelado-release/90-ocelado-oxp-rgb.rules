@@ -1,2 +1,4 @@
 # AOKZOE A1X: after hid-oxp binds the Gen2 MCU, give the LEDs back to Gen1.
-ACTION=="bind", SUBSYSTEM=="hid", DRIVER=="hid-oxp", ENV{HID_ID}=="0003:00001A86:0000FE00", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ocelado-oxp-rgb-fix.service"
+# "bind" when the driver loads in the running system; "add" for the coldplug
+# replay at boot (hid-oxp may already be bound in the initrd).
+ACTION=="add|bind", SUBSYSTEM=="hid", DRIVER=="hid-oxp", ENV{HID_ID}=="0003:00001A86:0000FE00", TAG+="systemd", ENV{SYSTEMD_WANTS}+="ocelado-oxp-rgb-fix.service"
