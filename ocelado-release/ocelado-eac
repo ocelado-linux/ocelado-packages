@@ -1,7 +1,8 @@
 #!/bin/bash
 # Ocelado Linux: Easy Anti-Cheat Linux v2 helper.
 #   ocelado-eac status   check every EAC v2 requirement (default)
-#   ocelado-eac setup    install what is missing, step by step
+#   ocelado-eac install  set everything up (entries, MOK keys, EAC service,
+#                        firmware checklist); run again until status is OK
 #   ocelado-eac boot     restart once into "Ocelado Linux (anti-cheat)"
 set -uo pipefail
 ca_der=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
@@ -19,7 +20,7 @@ has_arg() { [[ " $cmdline " == *" $1 "* ]]; }
 status() {
     echo "Firmware"
     [ -d /sys/firmware/efi ] && pass "UEFI boot" || fail "not booted in UEFI mode"
-    if mokutil --sb-state 2>/dev/null | grep -qi 'enabled'; then pass "Secure Boot enabled"
+    if grep -qi 'enabled' <<<"$(mokutil --sb-state 2>/dev/null)"; then pass "Secure Boot enabled"
     else fail "Secure Boot disabled"; note "enable it in the firmware settings (UEFI Firmware Settings in the boot menu)"; fi
     if [ -e /dev/tpmrm0 ] && [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ]; then pass "TPM 2.0"
     else fail "no TPM 2.0"; note "enable fTPM (AMD) or PTT (Intel) in the firmware settings"; fi
@@ -31,7 +32,7 @@ status() {
     echo "Keys"
     # the anti-cheat entries boot kernel-default (openSUSE key) until Epic
     # lists the Ocelado CA, and EAC refuses MOK keys it does not know
-    if [ -f "$ca_der" ] && mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then
+    if [ -f "$ca_der" ] && grep -q 'already enrolled' <<<"$(mokutil --test-key "$ca_der" 2>&1)"; then
         fail "Ocelado Linux Secure Boot CA enrolled: EAC does not accept it yet"
         note "for EAC: sudo mokutil --delete $ca_der (Ocelado kernels then need Secure Boot off)"
     else pass "no Ocelado CA in MOK (not accepted by EAC yet)"; fi
@@ -88,49 +89,109 @@ status() {
 
     echo
     if [ "$bad" = 0 ]; then echo "Everything EAC Linux v2 checks is in place."
-    else echo "$bad problem(s). Fix them in that order; 'ocelado-eac setup' does the software part."; fi
+    else echo "$bad problem(s). Fix them in that order; 'ocelado-eac install' does the software part."; fi
     [ "$bad" = 0 ]
 }
 
-setup() {
-    need_root setup "$@"
+eac_install() {
+    need_root install "$@"
     [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
     if grep -qi 'jupiter\|galileo' /sys/class/dmi/id/product_name 2>/dev/null; then
         echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2; exit 1
     fi
     cat <<'MSG'
-Before you go on:
+Sets up this computer for games with Easy Anti-Cheat Linux v2 (Fortnite...).
+ - Machine Owner Keys (MOK) that EAC does not know are removed: kernels
+   signed only with them will not boot with Secure Boot any more.
  - Changing Secure Boot keys changes the TPM measurements: BitLocker (a
    Windows on this computer) or a disk unlocked by the TPM may ask for
    their recovery key once. Have it at hand.
- - In anti-cheat mode only signed kernel modules load: out-of-tree drivers
-   (DKMS) will not work there.
+ - In anti-cheat mode only signed in-kernel modules load: out-of-tree
+   drivers (DKMS/KMP, e.g. ryzen_smu, xpad-noone) are left out there.
 MSG
     read -r -p "Continue? [y/N] " a; case "$a" in y|Y|s|S) ;; *) exit 1 ;; esac
-    local reboot=
-    if ! rpm -q ocelado-anticheat >/dev/null 2>&1; then
-        echo "Installing ocelado-anticheat (boot entries)..."
-        ocelado-update pkg install ocelado-anticheat || exit 1
-        reboot=1
-    fi
-    if ! mokutil --test-key "$ca_der" 2>&1 | grep -q 'already enrolled'; then
-        ocelado-secureboot-enroll || exit 1
-        reboot=1
-    fi
-    echo
-    if [ -n "$reboot" ]; then
-        echo "Restart now (enroll the key on the blue screen if asked), enable"
-        echo "Secure Boot, TPM and IOMMU in the firmware settings, then run:"
-        echo "  ocelado-eac boot"
+    local reboot='' mok='' fw=()
+
+    echo; echo "1/4 Anti-cheat boot entries (openSUSE kernel-default)"
+    if rpm -q ocelado-anticheat kernel-default >/dev/null 2>&1; then
+        echo "    already installed"
     else
-        echo "Software part done. Check the rest with: ocelado-eac status"
+        ocelado-update pkg install ocelado-anticheat kernel-default || exit 1
+        reboot=1
+    fi
+
+    echo; echo "2/4 Machine Owner Keys"
+    local tmp del=() f subj
+    tmp=$(mktemp -d)
+    (cd "$tmp" && mokutil --export >/dev/null 2>&1)
+    for f in "$tmp"/MOK-*.der; do
+        [ -e "$f" ] || continue
+        subj=$(openssl x509 -inform der -in "$f" -noout -subject -nameopt oneline 2>/dev/null | sed 's/^subject= *//')
+        case "$subj" in
+            *"openSUSE Secure Boot CA"*) echo "    keep:   $subj" ;;
+            *) echo "    remove: $subj"; del+=("$f") ;;
+        esac
+    done
+    if [ ${#del[@]} -gt 0 ]; then
+        echo "    mokutil asks for a one-time password: you type it again on the"
+        echo "    blue MokManager screen at the next restart (Delete MOK -> Yes)."
+        mokutil --delete "${del[@]}" || { rm -rf "$tmp"; exit 1; }
+        reboot=1; mok=1
+    else
+        echo "    nothing to remove"
+    fi
+    rm -rf "$tmp"
+
+    echo; echo "3/4 Easy Anti-Cheat service"
+    if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then
+        echo "    already installed"
+    else
+        local eac="${1:-}"
+        if [ -z "$eac" ]; then
+            eac=$(find /home/*/Descargas /home/*/Downloads /home/*/Desktop /home/*/Escritorio -maxdepth 2 \
+                  -name 'easyanticheat_eos_setup*' -type f 2>/dev/null | head -n1)
+        fi
+        if [ -n "$eac" ] && [ -f "$eac" ]; then
+            echo "    installing from $eac"
+            chmod +x "$eac" && "$eac" install standalone || exit 1
+            systemctl start ocelado-eac-binary.service 2>/dev/null || true
+        else
+            echo "    not installed yet: launch the game, accept 'Easy Anti-Cheat service"
+            echo "    required', download easyanticheat_eos_setup from Epic's page and"
+            echo "    run: sudo ocelado-eac install <path to easyanticheat_eos_setup>"
+        fi
+    fi
+
+    echo; echo "4/4 Firmware"
+    grep -qi enabled <<<"$(mokutil --sb-state 2>/dev/null)" || fw+=("Secure Boot (standard mode, Microsoft keys)")
+    { [ -e /dev/tpmrm0 ] && [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ]; } \
+        || fw+=("TPM 2.0 (fTPM on AMD, PTT on Intel)")
+    { [ -e /sys/firmware/acpi/tables/IVRS ] || [ -e /sys/firmware/acpi/tables/DMAR ]; } \
+        || fw+=("IOMMU (AMD-Vi / VT-d)")
+    if [ ${#fw[@]} -eq 0 ]; then
+        echo "    Secure Boot, TPM 2.0 and IOMMU are on"
+    else
+        for f in "${fw[@]}"; do echo "    enable: $f"; done
+    fi
+
+    echo
+    if [ -n "$mok" ] || [ ${#fw[@]} -gt 0 ] || [ -n "$reboot" ]; then
+        echo "Next:"
+        [ -n "$mok" ] && echo " - restart; on the blue screen: Delete MOK -> Continue -> Yes, password, Reboot"
+        [ ${#fw[@]} -gt 0 ] && echo " - enable the items above in the firmware: sudo systemctl reboot --firmware-setup"
+        echo " - then run 'ocelado-eac install' again (it skips what is done) or 'ocelado-eac boot'"
+        read -r -p "Restart now? [y/N] " a
+        case "$a" in y|Y|s|S) systemctl reboot ;; esac
+    else
+        read -r -p "All set. Restart into the anti-cheat entry now? [Y/n] " a
+        case "$a" in n|N) echo "Later: ocelado-eac boot" ;; *) boot ;; esac
     fi
 }
 
 boot() {
     need_root boot "$@"
     grep -q "'$entry'" /boot/grub2/grub.cfg 2>/dev/null \
-        || { echo "No anti-cheat entry in the boot menu: run ocelado-eac setup first." >&2; exit 1; }
+        || { echo "No anti-cheat entry in the boot menu: run ocelado-eac install first." >&2; exit 1; }
     grub2-editenv "$grubenv" set next_entry="$entry" || exit 1
     echo "Restarting into Ocelado Linux (anti-cheat)... (only this once)"
     systemctl reboot
@@ -138,8 +199,8 @@ boot() {
 
 case "${1:-status}" in
     status) status ;;
-    setup) shift; setup "$@" ;;
+    install|setup) shift; eac_install "$@" ;;
     boot) shift; boot "$@" ;;
-    -h|--help|help) sed -n '2,5p' "$0" | sed 's/^# \?//' ;;
-    *) echo "usage: ocelado-eac [status|setup|boot]" >&2; exit 2 ;;
+    -h|--help|help) sed -n '2,6p' "$0" | sed 's/^# \?//' ;;
+    *) echo "usage: ocelado-eac [status|install [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
 esac
