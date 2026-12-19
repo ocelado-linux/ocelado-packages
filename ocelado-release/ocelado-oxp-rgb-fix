@@ -11,9 +11,15 @@
 drv=/sys/bus/hid/drivers/hid-oxp
 [ -d "$drv" ] || exit 0
 sleep 1   # let the remaining Gen2 interfaces finish probing
+rebound=
 for dev in "$drv"/0003:1A2C:B001.*; do
     [ -d "$dev/leds" ] || continue      # only the interface that owns the LED
     id=${dev##*/}
     echo "$id" > "$drv/unbind" && echo "$id" > "$drv/bind" \
-        && echo "rebound $id so LED writes reach the Gen1 MCU"
+        && echo "rebound $id so LED writes reach the Gen1 MCU" && rebound=1
 done
+# the rebind recreates the interface's hidraw node, which InputPlumber reads for
+# the extra buttons (Steam/QAM/keyboard): make it pick up the new node
+if [ -n "$rebound" ] && systemctl -q is-active inputplumber.service; then
+    systemctl restart inputplumber.service
+fi
