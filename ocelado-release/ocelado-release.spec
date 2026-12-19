@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.47
+Version:        1.48
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -86,6 +86,7 @@ Requires:       dbus-1
 Requires:       zram-generator
 # ocelado-secureboot-enroll
 Requires:       mokutil
+Requires:       curl
 # Ocelado uses openSUSE's kernel-default only (signed by openSUSE, works
 # with Secure Boot and Easy Anti-Cheat): remove the custom kernels
 Requires:       kernel-default

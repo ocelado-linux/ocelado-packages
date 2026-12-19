@@ -8,6 +8,7 @@ set -uo pipefail
 ca_der=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
 entry=ocelado-anticheat-simple
 grubenv=/boot/writable/grubenv
+eac_url=https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup
 
 ok=0; bad=0
 pass() { printf '  \e[32mOK\e[0m    %s\n' "$*"; ok=$((ok+1)); }
@@ -146,20 +147,27 @@ MSG
     if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then
         echo "    already installed"
     else
-        local eac="${1:-}"
+        local eac="${1:-}" dl=''
         if [ -z "$eac" ]; then
-            eac=$(find /home/*/Descargas /home/*/Downloads /home/*/Desktop /home/*/Escritorio -maxdepth 2 \
-                  -name 'easyanticheat_eos_setup*' -type f 2>/dev/null | head -n1)
+            dl=$(mktemp -d -p /var/tmp)
+            echo "    downloading from Epic: $eac_url"
+            if curl -fL --retry 3 --connect-timeout 15 -o "$dl/easyanticheat_eos_setup" "$eac_url" \
+               && [ "$(head -c4 "$dl/easyanticheat_eos_setup" | tail -c3)" = ELF ]; then
+                eac="$dl/easyanticheat_eos_setup"
+            else
+                echo "    download failed"
+            fi
         fi
         if [ -n "$eac" ] && [ -f "$eac" ]; then
-            echo "    installing from $eac"
-            chmod +x "$eac" && "$eac" install standalone || exit 1
+            echo "    installing $eac (standalone; also what Flatpak Steam/Heroic need)"
+            chmod +x "$eac" && "$eac" install standalone || { [ -n "$dl" ] && rm -rf "$dl"; exit 1; }
             systemctl start ocelado-eac-binary.service 2>/dev/null || true
         else
-            echo "    not installed yet: launch the game, accept 'Easy Anti-Cheat service"
-            echo "    required', download easyanticheat_eos_setup from Epic's page and"
-            echo "    run: sudo ocelado-eac install <path to easyanticheat_eos_setup>"
+            echo "    not installed: download it by hand from"
+            echo "      $eac_url"
+            echo "    and run: sudo ocelado-eac install <path to easyanticheat_eos_setup>"
         fi
+        [ -n "$dl" ] && rm -rf "$dl"
     fi
 
     echo; echo "4/4 Firmware"
