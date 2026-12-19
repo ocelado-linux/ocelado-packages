@@ -1,0 +1,19 @@
+#!/bin/sh
+# Ocelado Linux: AOKZOE A1X joystick-ring LEDs.
+# The A1X has two OneXPlayer MCUs: 1A2C:B001 (Gen1, drives the LEDs) and
+# 1A86:FE00 (Gen2, gamepad). hid-oxp only skips RGB on the Gen2 MCU for the
+# models in its hybrid list, which lacks the A1X, so the Gen2 probe takes over
+# the driver's shared state and every LED write goes to the wrong chip.
+# Rebinding the Gen1 interface after the Gen2 probe points it back.
+# Remove once the kernel lists the A1X in oxp_hybrid_mcu_list.
+[ "$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)" = AOKZOE ] || exit 0
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = "AOKZOE A1X" ] || exit 0
+drv=/sys/bus/hid/drivers/hid-oxp
+[ -d "$drv" ] || exit 0
+sleep 1   # let the remaining Gen2 interfaces finish probing
+for dev in "$drv"/0003:1A2C:B001.*; do
+    [ -d "$dev/leds" ] || continue      # only the interface that owns the LED
+    id=${dev##*/}
+    echo "$id" > "$drv/unbind" && echo "$id" > "$drv/bind" \
+        && echo "rebound $id so LED writes reach the Gen1 MCU"
+done

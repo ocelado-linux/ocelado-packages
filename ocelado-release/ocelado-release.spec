@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.48
+Version:        1.49
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -67,6 +67,9 @@ Source36:       ocelado-eac-eventlog
 # one-time boot entry (ocelado-eac boot) on a read-only root
 Source37:       02_ocelado_next_entry
 Source38:       ocelado-next-entry.service
+Source39:       ocelado-oxp-rgb-fix
+Source40:       ocelado-oxp-rgb-fix.service
+Source41:       90-ocelado-oxp-rgb.rules
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -74,6 +77,7 @@ BuildRequires:  grub2
 BuildRequires:  systemd-rpm-macros
 # owns the systemd unit/preset directories (filelist check)
 BuildRequires:  systemd
+BuildRequires:  udev
 %{?systemd_ordering}
 Requires:       openSUSE-release
 Requires(post): sed
@@ -182,6 +186,9 @@ install -D -m 0755 %{SOURCE35} %{buildroot}%{_bindir}/ocelado-eac
 install -D -m 0755 %{SOURCE36} %{buildroot}%{_libexecdir}/ocelado/eac-eventlog
 install -D -m 0755 %{SOURCE37} %{buildroot}%{_sysconfdir}/grub.d/02_ocelado_next_entry
 install -D -m 0644 %{SOURCE38} %{buildroot}%{_unitdir}/ocelado-next-entry.service
+install -D -m 0755 %{SOURCE39} %{buildroot}%{_libexecdir}/ocelado/oxp-rgb-fix
+install -D -m 0644 %{SOURCE40} %{buildroot}%{_unitdir}/ocelado-oxp-rgb-fix.service
+install -D -m 0644 %{SOURCE41} %{buildroot}%{_udevrulesdir}/90-ocelado-oxp-rgb.rules
 # system extensions: unmerged during transactional-update (boo#1232614);
 # Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
 install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
@@ -388,6 +395,9 @@ fi
 %{_libexecdir}/ocelado/eac-eventlog
 %config %{_sysconfdir}/grub.d/02_ocelado_next_entry
 %{_unitdir}/ocelado-next-entry.service
+%{_libexecdir}/ocelado/oxp-rgb-fix
+%{_unitdir}/ocelado-oxp-rgb-fix.service
+%{_udevrulesdir}/90-ocelado-oxp-rgb.rules
 %dir %{_datadir}/ocelado
 %{_datadir}/ocelado/secureboot
 %dir %{_prefix}/lib/modules-load.d

@@ -1,0 +1,7 @@
+[Unit]
+Description=AOKZOE A1X: route joystick-ring LED control to the right MCU
+ConditionFirmware=smbios-field(product_name = AOKZOE A1X)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ocelado/oxp-rgb-fix
