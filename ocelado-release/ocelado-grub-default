@@ -43,17 +43,24 @@ theme=/boot/grub2/themes/Ocelado/theme.txt
 [ -f "$theme" ] && set_var GRUB_THEME "$theme"
 # grubenv with env_block (see above); keeps the variables already set
 env=/boot/grub2/grubenv
+# The env_block line is plain text in the grubenv file: check it with grep.
+# "grub2-editenv list" with env_block reads the btrfs header straight from
+# the disk (BLKFLSBUF on the block device) and that call can block for good
+# inside the transactional-update chroot (seen on the AOKZOE A1X, stuck in
+# __lru_add_drain_all): only run grub2-editenv when grubenv must be created,
+# and never without a timeout.
+editenv() { timeout -k 5 20 grub2-editenv "$@"; }
 env_block_ok() {
     command -v grub2-editenv >/dev/null 2>&1 && [ -d /boot/grub2 ] || return 1
-    grub2-editenv "$env" list 2>/dev/null | grep -q '^env_block=' && return 0
+    grep -aq '^env_block=' "$env" 2>/dev/null && return 0
     local vars
-    vars="$(grub2-editenv "$env" list 2>/dev/null | grep -v '^env_block=')"
+    vars="$(grep -a '^[A-Za-z_][A-Za-z0-9_]*=' "$env" 2>/dev/null | grep -v '^env_block=')"
     rm -f "$env"
-    grub2-editenv "$env" unset dummy 2>/dev/null
+    editenv "$env" unset dummy 2>/dev/null
     printf '%s\n' "$vars" | while IFS= read -r kv; do
-        [ -n "$kv" ] && grub2-editenv "$env" set "$kv" 2>/dev/null
+        [ -n "$kv" ] && editenv "$env" set "$kv" 2>/dev/null
     done
-    grub2-editenv "$env" list 2>/dev/null | grep -q '^env_block='
+    grep -aq '^env_block=' "$env" 2>/dev/null
 }
 if env_block_ok; then
     set_var GRUB_DEFAULT saved
