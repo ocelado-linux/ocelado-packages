@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261220.1
+Version:        20261220.2
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -115,6 +115,12 @@ Requires:       distribution-logos-openSUSE-Tumbleweed
 Requires:       transactional-update
 Requires:       transactional-update-zypp-config
 Requires:       zypper
+# xpad-noone: out-of-tree Xbox pad driver that zypper pulls in by modalias
+# (Supplements). It oopses in xpad_disconnect when the pad resets on resume
+# (list corruption, usb hub_event dies, every USB input stops). The
+# in-kernel xpad drives the same pads.
+Conflicts:      xpad-noone-kmp-default
+Conflicts:      xpad-noone-kmp-yuga
 # zypper ps is useless in transactional mode. It also checks for
 # /run/reboot-needed though which is created by transactional-update
 Requires:       zypper-needs-restarting
