@@ -3,6 +3,10 @@
 #   ocelado-eac status   check every EAC v2 requirement (default)
 #   ocelado-eac install  set everything up (entries, MOK keys, EAC service,
 #                        firmware checklist); run again until status is OK
+#       options: --yes (no questions, never restarts; for GUIs)
+#                --mok-password-stdin (MokManager password from stdin)
+#                --force (Steam Deck with modded firmware only)
+#       exit: 0 all set, 3 restart and/or firmware changes pending, 1 error
 #   ocelado-eac boot     restart once into "Ocelado Linux (anti-cheat)"
 set -uo pipefail
 ca_der=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
@@ -11,8 +15,9 @@ grubenv=/boot/writable/grubenv
 eac_url=https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup
 
 ok=0; bad=0
-pass() { printf '  \e[32mOK\e[0m    %s\n' "$*"; ok=$((ok+1)); }
-fail() { printf '  \e[31mNO\e[0m    %s\n' "$*"; bad=$((bad+1)); }
+if [ -t 1 ]; then G=$'\e[32m' R=$'\e[31m' N=$'\e[0m'; else G='' R='' N=''; fi
+pass() { printf '  %sOK%s    %s\n' "$G" "$N" "$*"; ok=$((ok+1)); }
+fail() { printf '  %sNO%s    %s\n' "$R" "$N" "$*"; bad=$((bad+1)); }
 note() { printf '        %s\n' "$*"; }
 need_root() { [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"; }
 cmdline=$(cat /proc/cmdline)
@@ -99,8 +104,18 @@ status() {
 eac_install() {
     need_root install "$@"
     [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
-    local force=''
-    if [ "${1:-}" = --force ]; then force=1; shift; fi
+    local force='' yes='' pwstdin=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --force) force=1 ;;
+            --yes) yes=1 ;;
+            --mok-password-stdin) pwstdin=1 ;;
+            --) shift; break ;;
+            -*) echo "unknown option: $1" >&2; exit 2 ;;
+            *) break ;;
+        esac
+        shift
+    done
     if grep -qi 'jupiter\|galileo' /sys/class/dmi/id/product_name 2>/dev/null; then
         if [ -z "$force" ]; then
             echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2
@@ -122,7 +137,9 @@ Sets up this computer for games with Easy Anti-Cheat Linux v2 (Fortnite...).
  - In anti-cheat mode only signed in-kernel modules load: out-of-tree
    drivers (DKMS/KMP, e.g. ryzen_smu, xpad-noone) are left out there.
 MSG
-    read -r -p "Continue? [y/N] " a; case "$a" in y|Y|s|S) ;; *) exit 1 ;; esac
+    if [ -z "$yes" ]; then
+        read -r -p "Continue? [y/N] " a; case "$a" in y|Y|s|S) ;; *) exit 1 ;; esac
+    fi
     local reboot='' mok='' fw=()
 
     echo; echo "1/4 Anti-cheat boot entries (openSUSE kernel-default)"
@@ -146,9 +163,17 @@ MSG
         esac
     done
     if [ ${#del[@]} -gt 0 ]; then
-        echo "    mokutil asks for a one-time password: you type it again on the"
-        echo "    blue MokManager screen at the next restart (Delete MOK -> Yes)."
-        mokutil --delete "${del[@]}" || { rm -rf "$tmp"; exit 1; }
+        echo "    one-time password: type it again on the blue MokManager screen"
+        echo "    at the next restart (Delete MOK -> Yes)."
+        if [ -n "$pwstdin" ]; then
+            local pw
+            IFS= read -r pw || { echo "no password on stdin" >&2; rm -rf "$tmp"; exit 1; }
+            mokutil --generate-hash="$pw" > "$tmp/pw.hash" \
+                && mokutil --delete "${del[@]}" --hash-file "$tmp/pw.hash" || { rm -rf "$tmp"; exit 1; }
+            unset pw
+        else
+            mokutil --delete "${del[@]}" || { rm -rf "$tmp"; exit 1; }
+        fi
         reboot=1; mok=1
     else
         echo "    nothing to remove"
@@ -200,9 +225,12 @@ MSG
         [ -n "$mok" ] && echo " - restart; on the blue screen: Delete MOK -> Continue -> Yes, password, Reboot"
         [ ${#fw[@]} -gt 0 ] && echo " - enable the items above in the firmware: sudo systemctl reboot --firmware-setup"
         echo " - then run 'ocelado-eac install' again (it skips what is done) or 'ocelado-eac boot'"
+        [ -n "$yes" ] && exit 3
         read -r -p "Restart now? [y/N] " a
         case "$a" in y|Y|s|S) systemctl reboot ;; esac
+        exit 3
     else
+        [ -n "$yes" ] && { echo "All set. Restart into the anti-cheat entry with: ocelado-eac boot"; exit 0; }
         read -r -p "All set. Restart into the anti-cheat entry now? [Y/n] " a
         case "$a" in n|N) echo "Later: ocelado-eac boot" ;; *) boot ;; esac
     fi
@@ -221,6 +249,6 @@ case "${1:-status}" in
     status) status ;;
     install|setup) shift; eac_install "$@" ;;
     boot) shift; boot "$@" ;;
-    -h|--help|help) sed -n '2,6p' "$0" | sed 's/^# \?//' ;;
-    *) echo "usage: ocelado-eac [status|install [--force] [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
+    -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \?//' ;;
+    *) echo "usage: ocelado-eac [status|install [--yes] [--mok-password-stdin] [--force] [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
 esac
