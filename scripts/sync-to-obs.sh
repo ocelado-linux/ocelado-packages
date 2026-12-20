@@ -67,6 +67,7 @@ for p in $pkgs; do
     for f in "$p"/*; do
         [ -f "$f" ] || continue
         b="$(basename "$f")"
+        [ "$b" = obs-prepare.sh ] && continue
         case "$p" in kernel-*)
             if grep -qw -- "$b" <<<"$UPDATER_OWNED_FILES"; then continue; fi
             if [[ "$b" == *.spec && -e "$work/pkg/$b" ]]; then
@@ -88,6 +89,10 @@ for p in $pkgs; do
             echo "   changed  $b"
         fi
     done
+    # packages that build their sources here (e.g. vendored Rust crates)
+    if [ -x "$p/obs-prepare.sh" ]; then
+        "$p/obs-prepare.sh" "$work/pkg" || { status=1; rm -rf "$work"; continue; }
+    fi
     if [ -z "$(cd "$work/pkg" && osc status)" ]; then
         echo "   up to date"
     elif [ -n "${DRY_RUN:-}" ]; then
