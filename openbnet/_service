@@ -1,0 +1,20 @@
+<services>
+  <service name="obs_scm">
+    <param name="url">https://github.com/GloriousEggroll/openbnet.git</param>
+    <param name="scm">git</param>
+    <param name="revision">20d65d23d1b29d3275d6301d8864b79f28c9dc4f</param>
+    <param name="versionformat">0.1.0+git%cd.%h</param>
+  </service>
+  <service name="cargo_vendor">
+    <param name="src">https://github.com/GloriousEggroll/openbnet.git</param>
+    <param name="revision">20d65d23d1b29d3275d6301d8864b79f28c9dc4f</param>
+    <param name="compression">zst</param>
+    <param name="update">false</param>
+  </service>
+  <service name="tar" mode="buildtime"/>
+  <service name="recompress" mode="buildtime">
+    <param name="file">*.tar</param>
+    <param name="compression">xz</param>
+  </service>
+  <service name="set_version" mode="buildtime"/>
+</services>
