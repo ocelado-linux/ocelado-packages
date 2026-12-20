@@ -97,8 +97,18 @@ status() {
 eac_install() {
     need_root install "$@"
     [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
+    local force=''
+    if [ "${1:-}" = --force ]; then force=1; shift; fi
     if grep -qi 'jupiter\|galileo' /sys/class/dmi/id/product_name 2>/dev/null; then
-        echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2; exit 1
+        if [ -z "$force" ]; then
+            echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2
+            exit 1
+        fi
+        cat <<'MSG'
+Steam Deck, --force: only for a Deck whose firmware was modified to enable
+Secure Boot. Epic does not support the Steam Deck: games may refuse to run
+even with every check passing. You are on your own.
+MSG
     fi
     cat <<'MSG'
 Sets up this computer for games with Easy Anti-Cheat Linux v2 (Fortnite...).
@@ -210,5 +220,5 @@ case "${1:-status}" in
     install|setup) shift; eac_install "$@" ;;
     boot) shift; boot "$@" ;;
     -h|--help|help) sed -n '2,6p' "$0" | sed 's/^# \?//' ;;
-    *) echo "usage: ocelado-eac [status|install [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
+    *) echo "usage: ocelado-eac [status|install [--force] [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
 esac
