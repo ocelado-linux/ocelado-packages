@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261220
+Version:        20261220.1
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -393,6 +393,8 @@ Provides:       pattern-order() = 9210
 Provides:       pattern-visible()
 Requires:       pattern() = ogc_handheld_base
 Requires:       pattern() = ogc_handheld_kde_core
+# welcome app (opens on the desktop, not in Game Mode)
+Requires:       ocelado-hello
 
 # Some basic system tools
 Requires:       featherpad
