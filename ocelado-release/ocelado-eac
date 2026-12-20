@@ -106,8 +106,8 @@ eac_install() {
         fi
         cat <<'MSG'
 Steam Deck, --force: only for a Deck whose firmware was modified to enable
-Secure Boot. Epic does not support the Steam Deck: games may refuse to run
-even with every check passing. You are on your own.
+Secure Boot (stock firmware lacks the Secure Boot features EAC v2 needs).
+Not supported by Epic; check the result with: ocelado-eac status
 MSG
     fi
     cat <<'MSG'
