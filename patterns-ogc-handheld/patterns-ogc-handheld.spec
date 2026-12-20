@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261219
+Version:        20261220
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -487,6 +487,8 @@ Requires:       mangoapp
 Requires:       deckifier
 Requires:       deckifier-session-kde
 Requires:       inputplumber
+# hidapi: Decky plugins such as HueSync (LED control) talk to controllers through it
+Requires:       libhidapi-hidraw.so.0()(64bit)
 # ogc: InputPlumber hides the physical gamepad with setfacl; without acl it
 # fails ("Unable to determine setfacl command location") and Steam sees
 # two controllers (the real one and the virtual one)
