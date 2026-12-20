@@ -45,7 +45,8 @@ status() {
 
     echo "Boot keys in the TPM event log (what EAC compares with its list)"
     if [ "$(id -u)" != 0 ]; then
-        note "run with sudo to read the TPM event log"
+        note "not checked: run 'sudo ocelado-eac status' to read the TPM event log"
+        unchecked=1
     elif ! keys=$(/usr/libexec/ocelado/eac-eventlog 2>&1); then
         fail "cannot read the TPM event log: $keys"
     elif [ -z "$keys" ]; then
@@ -89,7 +90,8 @@ status() {
     else fail "easyanticheat_eos not installed"; note "launch the game once and accept 'Easy Anti-Cheat service required'"; fi
 
     echo
-    if [ "$bad" = 0 ]; then echo "Everything EAC Linux v2 checks is in place."
+    if [ "$bad" = 0 ] && [ -n "${unchecked:-}" ]; then echo "No problems found, but the boot keys were not checked: run with sudo."
+    elif [ "$bad" = 0 ]; then echo "Everything EAC Linux v2 checks is in place."
     else echo "$bad problem(s). Fix them in that order; 'ocelado-eac install' does the software part."; fi
     [ "$bad" = 0 ]
 }
