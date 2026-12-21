@@ -195,8 +195,7 @@ install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.serv
 # openSUSE, and ocelado-update re-runs itself under sudo on its own.
 install -D -m 0755 %{SOURCE30} %{buildroot}%{_bindir}/ocelado-update
 mkdir -p %{buildroot}%{_sbindir}
-ln -sf ../bin/ocelado-update %{buildroot}%{_bindir}/ocelado-update
-%{_sbindir}/ocelado-update
+ln -sf ../bin/ocelado-update %{buildroot}%{_sbindir}/ocelado-update
 install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
 install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
 install -D -m 0755 %{SOURCE33} %{buildroot}%{_sbindir}/ocelado-secureboot-enroll
@@ -389,6 +388,7 @@ fi
 %{_unitdir}/ocelado-flathub.service
 %dir %{_unitdir}/transactional-update.service.d
 %{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
+%{_bindir}/ocelado-update
 %{_sbindir}/ocelado-update
 %{_unitdir}/ocelado-eac-binary.service
 %{_unitdir}/ocelado-eac-binary.path
