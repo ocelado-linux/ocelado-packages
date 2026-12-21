@@ -4,28 +4,64 @@
 # With them merged transactional-update discards the new snapshot
 # (boo#1232614). Usage: ocelado-update [transactional-update options],
 # default "dup".
-# If an earlier update is still waiting for a reboot (the default snapshot
-# is not the booted one), --continue is added so the new snapshot builds on
-# it instead of on the booted system, which would drop those changes.
+#
+# When an earlier update is still waiting for a reboot (the default snapshot
+# is not the booted one) --continue is added, so the new snapshot builds on
+# that one instead of on the booted system, which would drop its changes.
+# A bare --continue means "the default snapshot" to transactional-update.
+# Pass --no-continue to build on the booted system anyway, for instance
+# after booting an older snapshot to recover from a bad update.
 if [ "$(id -u)" != 0 ]; then
     exec sudo "$0" "$@"
 fi
+
+# take our own --no-continue out of the argument list
+no_continue=
+i=0
+n=$#
+while [ "$i" -lt "$n" ]; do
+    a="$1"; shift
+    case "$a" in
+        --no-continue) no_continue=1 ;;
+        *) set -- "$@" "$a" ;;
+    esac
+    i=$((i + 1))
+done
 [ $# -gt 0 ] || set -- dup
 
-snap_of() { grep -o '\.snapshots/[0-9]*/snapshot' | head -n1 | tr -dc '0-9'; }
-booted=$(findmnt -n -o OPTIONS / 2>/dev/null | tr ',' '\n' | grep '^subvol=' | snap_of)
-default=$(btrfs subvolume get-default / 2>/dev/null | snap_of)
-
-continue_ok=
+# the command is the first argument that is not an option
+cmd=
 for a in "$@"; do
     case "$a" in
-        -c|--continue|--continue=*|rollback|cleanup*|status) continue_ok=no; break ;;
-        dup|up|patch|pkg|run|shell|migration|initrd|grub.cfg|bootloader|kdump) [ -z "$continue_ok" ] && continue_ok=yes ;;
+        -*) ;;
+        *) cmd="$a"; break ;;
     esac
 done
-if [ "$continue_ok" = yes ] && [ -n "$booted" ] && [ -n "$default" ] && [ "$booted" != "$default" ]; then
-    echo "ocelado-update: snapshot $default is waiting for a reboot; building on it (--continue)"
-    set -- --continue "$@"
+
+# only commands that build a new snapshot can continue from another one
+case "$cmd" in
+    dup|up|patch|pkg|run|shell|migration|initrd|grub.cfg|bootloader|kdump) continuable=1 ;;
+    *) continuable= ;;
+esac
+for a in "$@"; do
+    case "$a" in -c|--continue) continuable= ;; esac
+done
+
+if [ -n "$continuable" ] && [ -z "$no_continue" ]; then
+    # same way transactional-update itself reads them
+    snap_id() { sed -e 's|.*\.snapshots/\([0-9]*\)/snapshot.*|\1|' | head -n1; }
+    booted=$(findmnt --target / --raw --noheadings --output FSROOT \
+             --first-only --direction backward --types btrfs 2>/dev/null | snap_id)
+    default=$(btrfs subvolume get-default / 2>/dev/null | snap_id)
+    case "$booted$default" in
+        '' | *[!0-9]*) ;;   # not a snapshot setup, or unreadable: leave it alone
+        *)
+            if [ "$booted" != "$default" ]; then
+                echo "ocelado-update: snapshot $default is waiting for a reboot, building on it."
+                echo "                --no-continue builds on the booted system ($booted) instead."
+                set -- --continue "$@"
+            fi ;;
+    esac
 fi
 
 merged=
