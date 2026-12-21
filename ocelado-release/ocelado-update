@@ -29,10 +29,35 @@ while [ "$i" -lt "$n" ]; do
 done
 [ $# -gt 0 ] || set -- dup
 
-# the command is the first argument that is not an option
+# "pkg install" installs only what a package needs, not what it recommends:
+# on a gaming system one wine package otherwise drags in scanner, camera,
+# winbind and printing stacks. Pass --recommends to get them after all.
+case " $* " in
+    *" --recommends "*|*" --no-recommends "*) ;;
+    *)
+        i=0
+        n=$#
+        prev=
+        while [ "$i" -lt "$n" ]; do
+            a="$1"; shift
+            set -- "$@" "$a"
+            case "$prev/$a" in
+                pkg/install|pkg/in|package/install|package/in|ptf/install|ptf/in)
+                    set -- "$@" --no-recommends ;;
+            esac
+            prev="$a"
+            i=$((i + 1))
+        done ;;
+esac
+
+# transactional-update takes its options before the command, so the command
+# is the first argument that is not an option; anything after it belongs to
+# the command itself (a "run" line of its own may well contain -c).
 cmd=
+user_continue=
 for a in "$@"; do
     case "$a" in
+        -c|--continue) user_continue=1 ;;
         -*) ;;
         *) cmd="$a"; break ;;
     esac
@@ -43,9 +68,7 @@ case "$cmd" in
     dup|up|patch|pkg|run|shell|migration|initrd|grub.cfg|bootloader|kdump) continuable=1 ;;
     *) continuable= ;;
 esac
-for a in "$@"; do
-    case "$a" in -c|--continue) continuable= ;; esac
-done
+[ -n "$user_continue" ] && continuable=
 
 if [ -n "$continuable" ] && [ -z "$no_continue" ]; then
     # same way transactional-update itself reads them
