@@ -6,7 +6,6 @@ enable chronyd.service
 enable power-profiles-daemon.service
 enable sshd.service
 enable ocelado-firstboot.service
-enable ocelado-kernel-flavor.service
 enable ocelado-flathub.service
 enable ocelado-eac-binary.path
 enable ocelado-eac-binary.service

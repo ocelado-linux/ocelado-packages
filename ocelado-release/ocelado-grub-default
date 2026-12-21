@@ -13,11 +13,8 @@
 # Called by rpm triggers when kernels are installed/removed in /boot.
 #   --refresh   also regenerate grub.cfg if anything changed (now or in an
 #               earlier call of the same transaction)
-#   --record    (at boot) save the type of the running kernel
 set -u
-if [ "${1:-}" = --record ]; then
-    exit 0   # kernel type no longer matters: kernel-default only
-fi
+[ "${1:-}" = --record ] && exit 0   # old ocelado-kernel-flavor.service (removed)
 f=/etc/default/grub
 [ -f "$f" ] || exit 0
 

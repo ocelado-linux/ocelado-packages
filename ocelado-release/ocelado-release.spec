@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.56
+Version:        1.57
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.3
@@ -33,7 +33,6 @@ Source11:       81-ocelado-gamemode.preset
 Source12:       81-ocelado-desktop.preset
 Source13:       10-ocelado-desktop.conf
 Source16:       ocelado-grub-default
-Source17:       ocelado-kernel-flavor.service
 Source18:       20-ocelado-greeter.conf
 # signing key of the OBS project (repodata/repomd.xml.key of the repo)
 Source19:       ocelado-repo.key
@@ -217,7 +216,6 @@ install -D -m 0755 %{SOURCE9} %{buildroot}%{_libexecdir}/ocelado/firstboot
 install -D -m 0644 %{SOURCE10} %{buildroot}%{_unitdir}/ocelado-firstboot.service
 # GRUB: boot the kernel type (ogc/tkg) chosen last
 install -D -m 0755 %{SOURCE16} %{buildroot}%{_libexecdir}/ocelado/grub-default
-install -D -m 0644 %{SOURCE17} %{buildroot}%{_unitdir}/ocelado-kernel-flavor.service
 # Flathub remote, added once network is up
 install -D -m 0644 %{SOURCE23} %{buildroot}%{_unitdir}/ocelado-flathub.service
 install -D -m 0644 %{SOURCE24} %{buildroot}%{_prefix}/lib/modules-load.d/ocelado-gaming.conf
@@ -241,10 +239,10 @@ install -D -m 0644 %{SOURCE12} %{buildroot}%{_presetdir}/81-ocelado-desktop.pres
 install -D -m 0644 %{SOURCE13} %{buildroot}%{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
 
 %pre
-%service_add_pre ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
+%service_add_pre ocelado-firstboot.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
 
 %post
-%service_add_post ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
+%service_add_post ocelado-firstboot.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
 # first installation (image build, Agama): system setup in %%posttrans, once
 # all the packages of the transaction (sshd, sddm...) are installed
 if [ "$1" -eq 1 ]; then
@@ -266,7 +264,7 @@ if [ -e %{_localstatedir}/lib/rpm-state/ocelado/setup ]; then
     rm -f %{_localstatedir}/lib/rpm-state/ocelado/setup
 fi
 # GRUB kernel selection (also on systems installed before 1.8)
-systemctl enable ocelado-kernel-flavor.service >/dev/null 2>&1 || :
+systemctl enable >/dev/null 2>&1 || :
 systemctl enable ocelado-flathub.service >/dev/null 2>&1 || :
 systemctl enable ocelado-next-entry.service >/dev/null 2>&1 || :
 %{_libexecdir}/ocelado/grub-default --refresh || :
@@ -287,10 +285,10 @@ systemctl enable ocelado-next-entry.service >/dev/null 2>&1 || :
 %{_libexecdir}/ocelado/grub-default --refresh || :
 
 %preun
-%service_del_preun ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
+%service_del_preun ocelado-firstboot.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
 
 %postun
-%service_del_postun_without_restart ocelado-firstboot.service ocelado-kernel-flavor.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
+%service_del_postun_without_restart ocelado-firstboot.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
 if [ -x /usr/bin/gtk-update-icon-cache ]; then
     /usr/bin/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
 fi
@@ -383,7 +381,6 @@ fi
 %{_libexecdir}/ocelado/firstboot
 %{_unitdir}/ocelado-firstboot.service
 %{_libexecdir}/ocelado/grub-default
-%{_unitdir}/ocelado-kernel-flavor.service
 %{_unitdir}/ocelado-flathub.service
 %dir %{_unitdir}/transactional-update.service.d
 %{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
