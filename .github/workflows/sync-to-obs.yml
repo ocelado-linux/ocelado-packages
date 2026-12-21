@@ -23,7 +23,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       OBS_PROJECT: home:Luthenis:ogc-handheld
       OBS_API: https://api.opensuse.org
