@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.60
+Version:        1.61
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.4
@@ -191,7 +191,12 @@ install -D -m 0644 %{SOURCE41} %{buildroot}%{_udevrulesdir}/90-ocelado-oxp-rgb.r
 # system extensions: unmerged during transactional-update (boo#1232614);
 # Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
 install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
-install -D -m 0755 %{SOURCE30} %{buildroot}%{_sbindir}/ocelado-update
+# /usr/bin, not /usr/sbin: a normal user has no /usr/sbin in PATH on
+# openSUSE, and ocelado-update re-runs itself under sudo on its own.
+install -D -m 0755 %{SOURCE30} %{buildroot}%{_bindir}/ocelado-update
+mkdir -p %{buildroot}%{_sbindir}
+ln -sf ../bin/ocelado-update %{buildroot}%{_bindir}/ocelado-update
+%{_sbindir}/ocelado-update
 install -D -m 0644 %{SOURCE31} %{buildroot}%{_unitdir}/ocelado-eac-binary.service
 install -D -m 0644 %{SOURCE32} %{buildroot}%{_unitdir}/ocelado-eac-binary.path
 install -D -m 0755 %{SOURCE33} %{buildroot}%{_sbindir}/ocelado-secureboot-enroll
