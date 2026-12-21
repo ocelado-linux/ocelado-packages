@@ -10,10 +10,10 @@
 #
 
 Name:           ocelado-release
-Version:        1.57
+Version:        1.58
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
-%define ocelado_version 0.3
+%define ocelado_version 0.4
 Summary:        Ocelado Linux branding: name, logo, wallpaper and GRUB entry
 License:        MIT
 URL:            https://build.opensuse.org/project/show/home:Luthenis:ogc-handheld
