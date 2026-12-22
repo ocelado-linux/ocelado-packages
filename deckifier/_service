@@ -2,7 +2,7 @@
   <service name="obs_scm">
     <param name="url">https://github.com/ocelado-linux/deckifier.git</param>
     <param name="scm">git</param>
-    <param name="revision">bff3fa331d500deb77bffc76d80fb83fd82bc00b</param>
+    <param name="revision">f0b9a498cd2af7f340acbace7e2c5d87991385d7</param>
     <param name="versionformat">%cd.%h</param>
   </service>
   <service name="tar" mode="buildtime"/>

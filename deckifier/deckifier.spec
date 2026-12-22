@@ -78,6 +78,10 @@ Requires:       deckifier-gamemode-core = %{version}
 Requires:       irori
 Requires:       irori-session
 Requires:       irori-sign-in
+# volume and mute keys without Plasma running
+Requires:       kf6-kded
+Requires:       plasma6-pa
+Requires:       procps
 
 %description -n deckifier-session-irori
 Makes Game Mode start Irori's Big Picture instead of Steam. Leaving Irori
@@ -195,6 +199,8 @@ ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam
 %files -n deckifier-session-irori
 %license LICENSE
 /usr/bin/ocelado-irori-session
+%dir /usr/libexec/ocelado
+/usr/libexec/ocelado/irori-client
 %dir /usr/share/wayland-sessions
 /usr/share/wayland-sessions/ocelado-irori-session.desktop
 
