@@ -59,6 +59,18 @@ Root helpers that the Steam client calls by fixed path
 timezone, hostname, reboot, power off and display manager restart,
 allowed through polkit for the active local session.
 
+%package -n deckifier-session-irori
+Summary:        Game Mode with the Irori launcher instead of Steam
+Requires:       deckifier
+Requires:       irori
+Requires:       irori-session
+Requires:       irori-sign-in
+
+%description -n deckifier-session-irori
+Makes Game Mode start Irori's Big Picture instead of Steam. Leaving Irori
+goes to Desktop Mode. "ocelado-gamemode steam" goes back to Steam without
+removing this package.
+
 %prep
 %autosetup -p1 -n %{name}-%{version}
 
@@ -68,6 +80,7 @@ allowed through polkit for the active local session.
 cp -rv deckifier/usr %{buildroot}/usr
 cp -rv deckifier/etc %{buildroot}/etc
 cp -rv deckifier-steamos-helpers/usr %{buildroot}/
+cp -rv deckifier-session-irori/usr %{buildroot}/
 mkdir -p %{buildroot}/etc/sddm.conf.d
 # power button in Game Mode: steamos-powerbuttond started with the session
 install -D -m 0644 %{SOURCE1} %{buildroot}/usr/lib/systemd/user/gamescope-session-plus@.service.d/50-ogc-powerbuttond.conf
@@ -114,6 +127,7 @@ ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam
 %config(noreplace) /etc/xdg/*
 %dir /etc/ogc-handheld
 %config(noreplace) /etc/ogc-handheld/boot-session.conf
+%ghost %config(noreplace) /etc/ogc-handheld/game-mode.conf
 %dir /etc/trup
 %config(noreplace) %{TRUP_SOURCE}
 %config(noreplace) /etc/sudoers.d/*
@@ -130,6 +144,7 @@ ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam
 /usr/share/icons/valve
 /usr/share/color
 /usr/bin/factory-reset
+/usr/bin/ocelado-gamemode
 /usr/bin/steam-vr-launcher
 /usr/bin/steamos-factory-reset-config
 /usr/bin/steamos-select-branch
@@ -141,6 +156,12 @@ ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam
 /usr/bin/steamos-polkit-helpers/steamos-factory-reset
 /usr/bin/steamos-polkit-helpers/steamos-set-autologin
 
+
+%files -n deckifier-session-irori
+%license LICENSE
+/usr/bin/ocelado-irori-session
+%dir /usr/share/wayland-sessions
+/usr/share/wayland-sessions/ocelado-irori-session.desktop
 
 %files steamos-helpers
 /usr/bin/steamos-polkit-helpers/steamos-update
