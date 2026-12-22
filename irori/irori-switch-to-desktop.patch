@@ -1,16 +1,17 @@
 diff --git a/crates/feature-bigpicture/locales/en.json b/crates/feature-bigpicture/locales/en.json
-index 3d057fe..c9cbf1f 100644
+index 3d057fe..e7cf6bf 100644
 --- a/crates/feature-bigpicture/locales/en.json
 +++ b/crates/feature-bigpicture/locales/en.json
-@@ -241,6 +241,7 @@
+@@ -241,6 +241,8 @@
    "bigpicture.menu.interface_size_auto": "Interface size: Auto ({percent}%)",
    "bigpicture.menu.layout": "Home layout: {layout}",
    "bigpicture.menu.log_out": "Log out",
 +  "bigpicture.menu.switch_desktop": "Switch to Desktop",
++  "bigpicture.menu.windowed_interface": "Irori full interface",
    "bigpicture.menu.minimize": "Minimize Irori",
    "bigpicture.menu.pause_downloads": "Pause downloads",
    "bigpicture.menu.power_off": "Power off",
-@@ -689,6 +690,7 @@
+@@ -689,6 +691,7 @@
    "bigpicture.power.game_running": "“{title}” is running: Irori stops it and syncs its saves first.",
    "bigpicture.power.games_running": "Games are running: Irori stops them and syncs their saves first.",
    "bigpicture.power.log_out_title": "Log out of this computer?",
@@ -19,18 +20,19 @@ index 3d057fe..c9cbf1f 100644
    "bigpicture.power.restart_title": "Restart this computer?",
    "bigpicture.power.sleep_description": "Open programs stay as they are until the computer wakes.",
 diff --git a/crates/feature-bigpicture/locales/es.json b/crates/feature-bigpicture/locales/es.json
-index fa11e46..c0932a8 100644
+index fa11e46..c23a6fb 100644
 --- a/crates/feature-bigpicture/locales/es.json
 +++ b/crates/feature-bigpicture/locales/es.json
-@@ -238,6 +238,7 @@
+@@ -238,6 +238,8 @@
    "bigpicture.menu.interface_size_auto": "Tamaño de interfaz: Auto ({percent}%)",
    "bigpicture.menu.layout": "Diseño de Inicio: {layout}",
    "bigpicture.menu.log_out": "Cerrar sesión",
 +  "bigpicture.menu.switch_desktop": "Cambiar al escritorio",
++  "bigpicture.menu.windowed_interface": "Interfaz completa de Irori",
    "bigpicture.menu.minimize": "Minimizar Irori",
    "bigpicture.menu.pause_downloads": "Pausar descargas",
    "bigpicture.menu.power_off": "Apagar",
-@@ -679,6 +680,7 @@
+@@ -679,6 +681,7 @@
    "bigpicture.power.game_running": "«{title}» se está ejecutando: Irori lo cerrará y sincronizará sus partidas guardadas antes.",
    "bigpicture.power.games_running": "Hay juegos en ejecución: Irori los cerrará y sincronizará sus partidas guardadas antes.",
    "bigpicture.power.log_out_title": "¿Cerrar la sesión en este equipo?",
@@ -53,6 +55,37 @@ index 139a997..aa33c8e 100644
          PowerAction::LogOut => "bigpicture.menu.log_out",
      }
  }
+diff --git a/crates/feature-bigpicture/src/view/power_menu.rs b/crates/feature-bigpicture/src/view/power_menu.rs
+index a801cfc..4ad11e8 100644
+--- a/crates/feature-bigpicture/src/view/power_menu.rs
++++ b/crates/feature-bigpicture/src/view/power_menu.rs
+@@ -66,6 +66,13 @@ impl PowerMenuItem {
+                 IconName::Minus,
+                 "bigpicture.menu.minimize",
+             ),
++            // Ocelado: there is no desktop behind Big Picture in the
++            // standalone session, only Irori's windowed interface
++            Self::ExitBigPicture if irori_core::platform::in_standalone_session() => (
++                "bp-power-menu-exit-bp",
++                IconName::Maximize,
++                "bigpicture.menu.windowed_interface",
++            ),
+             Self::ExitBigPicture => ("bp-power-menu-exit-bp", IconName::LogOut, "bigpicture.exit"),
+             Self::QuitIrori => (
+                 "bp-power-menu-quit",
+@@ -92,7 +99,11 @@ fn build_power_menu_items_in(offered: &[PowerAction], standalone: bool) -> Vec<P
+         .filter(|a| offered.contains(a))
+         .map(PowerMenuItem::System)
+         .collect();
+-    items.extend([PowerMenuItem::MinimizeIrori, PowerMenuItem::ExitBigPicture]);
++    // Ocelado: nothing to show or restore it from in the standalone session
++    if !standalone {
++        items.push(PowerMenuItem::MinimizeIrori);
++    }
++    items.push(PowerMenuItem::ExitBigPicture);
+     if !standalone || !offered.contains(&PowerAction::LogOut) {
+         items.push(PowerMenuItem::QuitIrori);
+     }
 diff --git a/crates/feature-bigpicture/src/view/system.rs b/crates/feature-bigpicture/src/view/system.rs
 index 58b657d..7d9283f 100644
 --- a/crates/feature-bigpicture/src/view/system.rs
