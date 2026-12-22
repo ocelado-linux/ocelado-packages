@@ -30,7 +30,7 @@ jobs:
           sed -i 's/^          //' client.sh; chmod +x client.sh
           cat > t.sh <<'X'
           zypper -q --non-interactive --gpg-auto-import-keys ref >/dev/null
-          zypper -q --non-interactive in --no-recommends /usr/bin/kwin_wayland /usr/bin/kded6 plasma6-pa pipewire pipewire-pulseaudio wireplumber /usr/bin/pactl /usr/bin/gdbus /usr/bin/dbus-run-session /usr/bin/ps /usr/bin/su findutils Mesa-dri xwayland 2>&1 | tail -5
+          zypper -q se kded dbus-1 | head -20; zypper -q --non-interactive --ignore-unknown in --no-recommends kwin6 kf6-kded kded plasma6-pa pipewire pipewire-pulseaudio wireplumber pulseaudio-utils dbus-1-daemon dbus-1-tools glib2-tools procps findutils Mesa-dri xwayland 2>&1 | tail -5
           rpm -qf /usr/lib64/qt6/plugins/kf6/kded/audioshortcutsservice.so /usr/bin/kded6 /usr/bin/kwin_wayland
           useradd -m u; mkdir -p /run/user/1000; chown u /run/user/1000 /w; chmod 700 /run/user/1000
           cat > /tmp/s.sh <<'Y'
