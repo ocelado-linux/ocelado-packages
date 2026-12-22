@@ -1,0 +1,7 @@
+# Ocelado Linux: default web browser. Each user can choose another one in
+# System Settings; if Growser is not installed these lines are ignored.
+[Default Applications]
+x-scheme-handler/http=growser.desktop;
+x-scheme-handler/https=growser.desktop;
+text/html=growser.desktop;
+application/xhtml+xml=growser.desktop;

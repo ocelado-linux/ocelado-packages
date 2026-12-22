@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.62
+Version:        1.63
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.4
@@ -69,6 +69,8 @@ Source38:       ocelado-next-entry.service
 Source39:       ocelado-oxp-rgb-fix
 Source40:       ocelado-oxp-rgb-fix.service
 Source41:       90-ocelado-oxp-rgb.rules
+# Growser as the default browser (ocelado-default-browser)
+Source42:       ocelado-kde-mimeapps.list
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -144,6 +146,15 @@ Desktop edition settings: SDDM login screen with Plasma (Wayland) by default,
 daily background updates (transactional-update.timer) and automatic choice
 of the linux-tkg kernel build for this CPU (x86-64-v2 or x86-64-v3).
 
+%package -n ocelado-default-browser
+Summary:        Growser as the default web browser of Ocelado Linux
+# on purpose no Requires on growser, and nothing requires this package:
+# users can remove the browser without touching anything else
+
+%description -n ocelado-default-browser
+Makes Growser the default web browser in KDE Plasma while it is installed.
+Without it, Plasma uses any other installed browser.
+
 %package -n ocelado-anticheat
 Summary:        Boot entries for games with Easy Anti-Cheat Linux v2
 Requires:       ocelado-release = %{version}
@@ -177,6 +188,7 @@ cp -a Ocelado %{buildroot}%{_datadir}/wallpapers/
 install -D -m 0755 %{SOURCE3} %{buildroot}%{_libexecdir}/ocelado/plasma-defaults
 install -D -m 0644 %{SOURCE5} %{buildroot}%{_prefix}/lib/systemd/zram-generator.conf
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_sysconfdir}/xdg/autostart/ocelado-plasma-defaults.desktop
+install -D -m 0644 %{SOURCE42} %{buildroot}%{_sysconfdir}/xdg/kde-mimeapps.list
 install -D -m 0644 %{SOURCE26} %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 sed -i "s/@OCELADO_VERSION@/%{ocelado_version}/" %{buildroot}%{_sysconfdir}/xdg/kcm-about-distrorc
 install -D -m 0644 %{SOURCE27} %{buildroot}%{_prefix}/etc/transactional-update.conf.d/50-ocelado-reboot.conf
@@ -419,6 +431,9 @@ fi
 %files -n ocelado-config-desktop
 %{_presetdir}/81-ocelado-desktop.preset
 %{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
+
+%files -n ocelado-default-browser
+%config %{_sysconfdir}/xdg/kde-mimeapps.list
 
 %files -n ocelado-anticheat
 %config %{_sysconfdir}/grub.d/11_ocelado_anticheat

@@ -17,6 +17,9 @@ software:
       archs: x86_64
     - url: https://download.opensuse.org/repositories/home:/Luthenis:/ogc-handheld/openSUSE_Tumbleweed/
       archs: x86_64
+    # default web browser (its own signed repository)
+    - url: https://growser.org/rpm/stable/x86_64/
+      archs: x86_64
   mandatory_patterns:
     - ogc_handheld_aokzoe
   optional_patterns: []
@@ -33,7 +36,11 @@ software:
     - openssh-server
     # Steam system helpers (on the Deck they come from jupiter-hw-support)
     - deckifier-steamos-helpers
-  optional_packages: [ os-prober ]
+  # growser is here and not in a pattern, so users can remove it freely
+  optional_packages:
+    - os-prober
+    - growser
+    - ocelado-default-browser
   base_product: openSUSE
   # openSUSE kernel (Secure Boot and Easy Anti-Cheat friendly)
   kernel: kernel-default
