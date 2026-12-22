@@ -133,6 +133,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/app.irori.Irori.metai
 %files session
 %license LICENSE
 %{_bindir}/irori-session
+%dir %{_datadir}/wayland-sessions
 %{_datadir}/wayland-sessions/irori-session.desktop
 
 %changelog
