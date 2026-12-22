@@ -1,8 +1,8 @@
 #
 # spec file for package ocelado-irori-input
 #
-# Steam Deck controls without Steam, for Game Mode with Irori only
-# (required by deckifier-session-irori). With Steam as Game Mode, Steam reads
+# Steam Deck controls without Steam: only installed by the "Steam Deck
+# (Irori)" edition (ocelado-agama/ocelado_deck_irori.yaml). With Steam as Game Mode, Steam reads
 # the Deck's controller itself and InputPlumber must leave it alone, which is
 # what InputPlumber's own config does (auto_manage: false).
 #

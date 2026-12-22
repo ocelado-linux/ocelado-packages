@@ -7,7 +7,7 @@
 #
 
 Name:           ocelado-agama
-Version:        0.4.0
+Version:        0.4.1
 Release:        0
 Summary:        Ocelado Linux for the Agama installer
 License:        MIT

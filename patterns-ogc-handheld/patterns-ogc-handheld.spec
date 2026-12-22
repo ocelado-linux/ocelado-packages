@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261220.2
+Version:        20261222
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -474,6 +474,35 @@ Requires:       kde-inotify-survey
 KDE Plasma desktop (Wayland) for Ocelado Linux.
 
 ################################################################
+%package gamemode-core
+Summary:        Ocelado Linux Game Mode, common part
+Group:          Metapackages
+Provides:       pattern() = ogc_handheld_gamemode_core
+Provides:       pattern-category() = ogc-handheld
+Provides:       pattern-icon() = pattern-kubic
+Provides:       pattern-order() = 9203
+Requires:       pattern() = ogc_handheld_base
+Requires:       pattern() = ogc_handheld_kde
+Requires:       gamescope
+Requires:       mangoapp
+# Game Mode / Desktop Mode switching, SDDM autologin
+Requires:       deckifier-gamemode-core
+Requires:       deckifier-session-kde
+Requires:       inputplumber
+# ogc: InputPlumber hides the physical gamepad with setfacl; without acl it
+# fails ("Unable to determine setfacl command location") and games see
+# two controllers (the real one and the virtual one)
+Requires:       acl
+# ogc: Game Mode services (steamos-startup autologin, InputPlumber, fans)
+Requires:       ocelado-config-gamemode
+# ogc: no Baloo file indexing on handhelds (Deck and AOKZOE/OneXPlayer)
+Requires:       ocelado-baloo-off
+
+%description gamemode-core
+What Game Mode needs on Ocelado Linux handhelds, whether it runs Steam
+(ogc_handheld_gamemode) or Irori (ogc_handheld_gamemode_irori).
+
+################################################################
 %package gamemode
 Summary:        Ocelado Linux Steam Game Mode (SteamOS-like)
 Group:          Metapackages
@@ -481,36 +510,42 @@ Provides:       pattern() = ogc_handheld_gamemode
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
 Provides:       pattern-order() = 9205
-Requires:       pattern() = ogc_handheld_base
-Requires:       pattern() = ogc_handheld_kde
-# ogc: Factory gamescope / gamescope-session-plus instead of Yuga's forks
-Requires:       gamescope
+Requires:       pattern() = ogc_handheld_gamemode_core
+# ogc: Factory gamescope-session-plus instead of Yuga's fork
 Requires:       gamescope-session-plus
 Requires:       gamescope-session-steam
 # ogc: Valve's fully bootstrapped Steam client: first Game Mode start goes
 # straight to the Steam setup screen (no client download, no black screen)
 Requires:       steam-jupiter-bootstrap
-Requires:       mangoapp
-# Game Mode / Desktop Mode switching, trup updates from Steam, SDDM autologin
+# trup updates from Steam, Steam in Desktop Mode
 Requires:       deckifier
-Requires:       deckifier-session-kde
-Requires:       inputplumber
+# Steam system helpers (update, timezone, reboot...); on the Deck they
+# come from jupiter-hw-support
+# (first alternative is the one picked when neither is installed)
+Requires:       (deckifier-steamos-helpers or jupiter-hw-support)
 # hidapi: Decky plugins such as HueSync (LED control) talk to controllers through it
 Requires:       libhidapi-hidraw.so.0()(64bit)
-# ogc: InputPlumber hides the physical gamepad with setfacl; without acl it
-# fails ("Unable to determine setfacl command location") and Steam sees
-# two controllers (the real one and the virtual one)
-Requires:       acl
 # ogc: official Tumbleweed power button daemon
 Requires:       steamos-powerbuttond
-# ogc: Game Mode services (steamos-startup autologin, InputPlumber, fans)
-Requires:       ocelado-config-gamemode
-# ogc: no Baloo file indexing on handhelds (Deck and AOKZOE/OneXPlayer)
-Requires:       ocelado-baloo-off
 
 %description gamemode
 SteamOS-like Steam Game Mode for Ocelado Linux handhelds: gamescope
 session, Game Mode / Desktop Mode switching and Steam integration.
+
+################################################################
+%package gamemode-irori
+Summary:        Ocelado Linux Game Mode with Irori instead of Steam
+Group:          Metapackages
+Provides:       pattern() = ogc_handheld_gamemode_irori
+Provides:       pattern-category() = ogc-handheld
+Provides:       pattern-icon() = pattern-kubic
+Provides:       pattern-order() = 9207
+Requires:       pattern() = ogc_handheld_gamemode_core
+Requires:       deckifier-session-irori
+
+%description gamemode-irori
+Game Mode that starts the Irori launcher, without the SteamOS-like Steam
+session. The Steam client stays available for Steam games.
 
 ################################################################
 %package desktop
@@ -529,7 +564,7 @@ Requires:       ocelado-config-desktop
 # daemon lactd enabled by ocelado-config-desktop
 Requires:       lact
 # no Steam Game Mode on the desktop edition
-Conflicts:      pattern() = ogc_handheld_gamemode
+Conflicts:      pattern() = ogc_handheld_gamemode_core
 
 %description desktop
 Ocelado Linux for desktop PCs and laptops: KDE Plasma, without the Steam
@@ -550,7 +585,7 @@ Requires:       pattern() = ogc_handheld_kde_core
 Requires:       ocelado-config-desktop
 # apps from Flatpak (no Discover: flatpak CLI / Flathub)
 Requires:       flatpak
-Conflicts:      pattern() = ogc_handheld_gamemode
+Conflicts:      pattern() = ogc_handheld_gamemode_core
 
 %description desktop-minimal
 Ocelado Linux Desktop Minimal: bare KDE Plasma with Konsole, Dolphin and
@@ -566,7 +601,8 @@ Provides:       pattern-icon() = pattern-kubic
 Provides:       pattern-order() = 9220
 Provides:       pattern-visible()
 Requires:       pattern() = ogc_handheld_base
-Requires:       pattern() = ogc_handheld_gamemode
+# Game Mode with Steam (picked by default) or with Irori
+Requires:       (pattern() = ogc_handheld_gamemode or pattern() = ogc_handheld_gamemode_irori)
 
 Requires:       jupiter-fan-control
 Requires:       jupiter-hw-support
@@ -595,14 +631,11 @@ Provides:       pattern-icon() = pattern-kubic
 Provides:       pattern-order() = 9230
 Provides:       pattern-visible()
 Requires:       pattern() = ogc_handheld_base
-Requires:       pattern() = ogc_handheld_gamemode
+# Game Mode with Steam (picked by default) or with Irori
+Requires:       (pattern() = ogc_handheld_gamemode or pattern() = ogc_handheld_gamemode_irori)
 
 # TDP control (RGB and buttons: hid-oxp in kernel + InputPlumber)
 Requires:       ryzenadj
-# Steam system helpers (update, timezone, reboot...); on the Deck they
-# come from jupiter-hw-support
-# (first alternative is the one picked when neither is installed)
-Requires:       (deckifier-steamos-helpers or jupiter-hw-support)
 
 %description aokzoe
 Hardware support for AOKZOE / OneXPlayer handhelds (e.g. AOKZOE A1X).
@@ -616,7 +649,7 @@ Hardware support for AOKZOE / OneXPlayer handhelds (e.g. AOKZOE A1X).
 
 %install
 mkdir -p %{buildroot}%{_docdir}/patterns-ogc-handheld/
-for i in base-core base kde-core kde gamemode desktop desktop-minimal deck aokzoe; do
+for i in base-core base kde-core kde gamemode-core gamemode gamemode-irori desktop desktop-minimal deck aokzoe; do
     echo "This file marks the pattern ogc_handheld_$i to be installed." \
         > %{buildroot}%{_docdir}/patterns-ogc-handheld/${i}.txt
 done
@@ -636,6 +669,14 @@ done
 %files kde
 %dir %{_docdir}/patterns-ogc-handheld
 %{_docdir}/patterns-ogc-handheld/kde.txt
+
+%files gamemode-core
+%dir %{_docdir}/patterns-ogc-handheld
+%{_docdir}/patterns-ogc-handheld/gamemode-core.txt
+
+%files gamemode-irori
+%dir %{_docdir}/patterns-ogc-handheld
+%{_docdir}/patterns-ogc-handheld/gamemode-irori.txt
 
 %files gamemode
 %dir %{_docdir}/patterns-ogc-handheld

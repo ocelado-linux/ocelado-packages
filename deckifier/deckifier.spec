@@ -25,13 +25,14 @@ Source0:        %{name}-%{version}.tar.xz
 Source1:        gamescope-powerbuttond.conf
 Source2:        powerbuttond-gamescope.conf
 Source3:        gamescope-wait-network.conf
+Source4:        ocelado-steam-autostart.desktop
+Source5:        steam-desktop-autostart
 BuildRequires:  polkit
 # symlinks in /etc/skel point to steam.desktop: needed by the brp symlink check
 BuildRequires:  steam
 BuildRequires:  sudo
+Requires:       deckifier-gamemode-core = %{version}
 Requires:       gamescope-session-steam
-Requires:       sddm-qt6
-Requires:       dbus-1
 Requires:       polkit
 Requires:       steam
 Requires:       steamos-powerbuttond
@@ -44,6 +45,18 @@ BuildArch:      noarch
 Missing bits for gamescope-session to run the Steam session
 (Game Mode / Desktop switching, Steam updater integration, polkit rules).
 Hardware-agnostic: Steam Deck specific support lives in separate packages.
+
+%package -n deckifier-gamemode-core
+Summary:        Game Mode / Desktop Mode switching for handhelds
+Requires:       dbus-1
+Requires:       polkit
+Requires:       sddm-qt6
+Requires:       sudo
+
+%description -n deckifier-gamemode-core
+What Game Mode needs whatever it runs, Steam (deckifier) or Irori
+(deckifier-session-irori): session switching through the SDDM autologin,
+"ocelado-gamemode" and handheld settings. Does not depend on Steam.
 
 %package steamos-helpers
 Summary:        SteamOS polkit helpers for handhelds other than the Steam Deck
@@ -61,12 +74,10 @@ allowed through polkit for the active local session.
 
 %package -n deckifier-session-irori
 Summary:        Game Mode with the Irori launcher instead of Steam
-Requires:       deckifier
+Requires:       deckifier-gamemode-core = %{version}
 Requires:       irori
 Requires:       irori-session
 Requires:       irori-sign-in
-# Steam Deck controls without Steam
-Requires:       ocelado-irori-input
 
 %description -n deckifier-session-irori
 Makes Game Mode start Irori's Big Picture instead of Steam. Leaving Irori
@@ -100,6 +111,10 @@ rm -f %{buildroot}/usr/share/applications/steam-browser.desktop
 %{__sed} -i "s/^OLD_REPO=.*/OLD_REPO=%{REPO}/" %{buildroot}%{TRUP_SOURCE}
 %{__sed} -i "s/^OLD_BRANCH=.*/OLD_BRANCH=%{BRANCH}/" %{buildroot}%{TRUP_SOURCE}
 
+# Steam starts in the background in Desktop Mode, like SteamOS
+install -D -m 0644 %{SOURCE4} %{buildroot}/etc/xdg/autostart/ocelado-steam-autostart.desktop
+install -D -m 0755 %{SOURCE5} %{buildroot}/usr/bin/steam-desktop-autostart
+
 # Steam shortcut on the desktop (no extest needed: Plasma 6 handles Steam
 # Input emulation on Wayland by itself)
 mkdir -p %{buildroot}/etc/skel/Desktop
@@ -108,56 +123,74 @@ mkdir -p %{buildroot}/etc/skel/Desktop
 rm -rf %{buildroot}/etc/skel/.config
 ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam.desktop
 
-%post
+%post -n deckifier-gamemode-core
 %systemd_post bluetooth-workaround.service
 %systemd_post steamos-startup.service
 
-%preun
+%preun -n deckifier-gamemode-core
 %systemd_preun bluetooth-workaround.service
 %systemd_preun steamos-startup.service
 
-%postun
+%postun -n deckifier-gamemode-core
 %systemd_postun_with_restart bluetooth-workaround.service
 %systemd_postun steamos-startup.service
+
+%files -n deckifier-gamemode-core
+%license LICENSE
+%dir /etc/dconf
+%config(noreplace) /etc/dconf/*
+%config(noreplace) /etc/xdg/gtk-3.0
+%dir /etc/ogc-handheld
+%config(noreplace) /etc/ogc-handheld/boot-session.conf
+%ghost %config(noreplace) /etc/ogc-handheld/game-mode.conf
+%dir /etc/sddm.conf.d
+%ghost %config(noreplace) /etc/sddm.conf.d/zz-steamos-autologin.conf
+%dir /etc/skel/Desktop
+/etc/skel/Desktop/org.valve.gamescope.desktop
+%dir /usr/lib/systemd/journald.conf.d
+/usr/lib/systemd/journald.conf.d/*
+/usr/lib/systemd/system/bluetooth-workaround.service
+/usr/lib/systemd/system/steamos-startup.service
+/usr/lib/udev/rules.d/30-steamdeck.rules
+/usr/lib/udev/rules.d/31-handheld-backlight.rules
+/usr/share/polkit-1/rules.d/40-system-tweaks.rules
+/usr/share/polkit-1/rules.d/50-network-management.rules
+/usr/share/polkit-1/actions/org.ogchandheld.session-select.policy
+/usr/share/applications/org.valve.gamescope.desktop
+/usr/share/icons/valve
+/usr/share/color
+/usr/bin/ocelado-gamemode
+/usr/bin/steamos-session-select
+/usr/bin/steamos-startup-gamescope
+%dir /usr/bin/steamos-polkit-helpers
+/usr/bin/steamos-polkit-helpers/steamos-set-autologin
 
 %files
 %license LICENSE
 %dir /etc/bluetooth
 %config(noreplace) /etc/bluetooth/*
-%dir /etc/dconf
-%config(noreplace) /etc/dconf/*
-%config(noreplace) /etc/xdg/*
-%dir /etc/ogc-handheld
-%config(noreplace) /etc/ogc-handheld/boot-session.conf
-%ghost %config(noreplace) /etc/ogc-handheld/game-mode.conf
 %dir /etc/trup
 %config(noreplace) %{TRUP_SOURCE}
 %config(noreplace) /etc/sudoers.d/*
-%dir /etc/sddm.conf.d
-%ghost %config(noreplace) /etc/sddm.conf.d/zz-steamos-autologin.conf
-%dir /etc/skel/Desktop
-/etc/skel/Desktop/*
-/usr/lib/systemd/*
-/usr/lib/udev/rules.d/30-steamdeck.rules
-/usr/lib/udev/rules.d/31-handheld-backlight.rules
-/usr/share/polkit-1/rules.d/*
-/usr/share/polkit-1/actions/org.ogchandheld.session-select.policy
-/usr/share/applications/*
-/usr/share/icons/valve
-/usr/share/color
+%dir /etc/xdg/autostart
+%config /etc/xdg/autostart/ocelado-steam-autostart.desktop
+/etc/skel/Desktop/steam.desktop
+%dir /usr/lib/systemd/logind.conf.d
+/usr/lib/systemd/logind.conf.d/power_off.conf
+/usr/lib/systemd/system/factory-reset.service
+%dir /usr/lib/systemd/user/gamescope-session-plus@.service.d
+/usr/lib/systemd/user/gamescope-session-plus@.service.d/*
+%dir /usr/lib/systemd/user/steamos-powerbuttond.service.d
+/usr/lib/systemd/user/steamos-powerbuttond.service.d/*
+/usr/share/polkit-1/rules.d/41-steamvr.rules
 /usr/bin/factory-reset
-/usr/bin/ocelado-gamemode
+/usr/bin/steam-desktop-autostart
 /usr/bin/steam-vr-launcher
 /usr/bin/steamos-factory-reset-config
 /usr/bin/steamos-select-branch
-/usr/bin/steamos-session-select
-/usr/bin/steamos-startup-gamescope
 /usr/bin/steamos-update
 /usr/bin/trup
-%dir /usr/bin/steamos-polkit-helpers
 /usr/bin/steamos-polkit-helpers/steamos-factory-reset
-/usr/bin/steamos-polkit-helpers/steamos-set-autologin
-
 
 %files -n deckifier-session-irori
 %license LICENSE

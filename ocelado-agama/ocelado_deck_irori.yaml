@@ -19,11 +19,13 @@ software:
       archs: x86_64
   mandatory_patterns:
     - ogc_handheld_deck
+    # Game Mode runs Irori instead of Steam
+    - ogc_handheld_gamemode_irori
   optional_patterns: []
   user_patterns: []
   mandatory_packages:
-    # Game Mode runs Irori instead of Steam (ocelado-gamemode to switch)
-    - deckifier-session-irori
+    # Deck controls through InputPlumber, as Steam does not read them here
+    - ocelado-irori-input
     - NetworkManager
     - openSUSE-repos-Tumbleweed
     - sudo-policy-wheel-auth-self

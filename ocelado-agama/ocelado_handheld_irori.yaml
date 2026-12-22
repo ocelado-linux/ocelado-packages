@@ -19,11 +19,11 @@ software:
       archs: x86_64
   mandatory_patterns:
     - ogc_handheld_aokzoe
+    # Game Mode runs Irori instead of Steam
+    - ogc_handheld_gamemode_irori
   optional_patterns: []
   user_patterns: []
   mandatory_packages:
-    # Game Mode runs Irori instead of Steam (ocelado-gamemode to switch)
-    - deckifier-session-irori
     - NetworkManager
     - openSUSE-repos-Tumbleweed
     - sudo-policy-wheel-auth-self
@@ -33,8 +33,6 @@ software:
     - grub2-snapper-plugin
     - grub2-branding-openSUSE
     - openssh-server
-    # Steam system helpers (on the Deck they come from jupiter-hw-support)
-    - deckifier-steamos-helpers
   optional_packages: [ os-prober ]
   base_product: openSUSE
   # openSUSE kernel (Secure Boot and Easy Anti-Cheat friendly)
