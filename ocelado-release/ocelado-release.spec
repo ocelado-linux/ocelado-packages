@@ -433,6 +433,7 @@ fi
 %{_prefix}/lib/sddm/sddm.conf.d/10-ocelado-desktop.conf
 
 %files -n ocelado-default-browser
+%dir %{_sysconfdir}/xdg
 %config %{_sysconfdir}/xdg/kde-mimeapps.list
 
 %files -n ocelado-anticheat
