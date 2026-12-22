@@ -65,6 +65,8 @@ Requires:       deckifier
 Requires:       irori
 Requires:       irori-session
 Requires:       irori-sign-in
+# Steam Deck controls without Steam
+Requires:       ocelado-irori-input
 
 %description -n deckifier-session-irori
 Makes Game Mode start Irori's Big Picture instead of Steam. Leaving Irori

@@ -14,7 +14,7 @@ OBS_API="${OBS_API:-https://api.opensuse.org}"
 #   jupiter-hw-support, steam-jupiter-bootstrap
 #       updated on OBS by ocelado-linux/ogc-kernel-updater-obs
 #   ogc-handheld-image  build disabled, replaced by the installer
-SYNCED="deckifier irori openbnet ocelado-agama ocelado-installer ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
+SYNCED="deckifier irori openbnet ocelado-agama ocelado-installer ocelado-irori-input ocelado-plasma-fixes ocelado-release patterns-ogc-handheld plymouth-theme-ibm"
 
 # Kernels: the spec body comes from here, but the updater
 # (ogc-kernel-updater-obs) owns the version lines, the _service and the
