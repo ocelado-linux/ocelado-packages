@@ -12,6 +12,10 @@ on:
         description: "Lines from the end"
         required: false
         default: "200"
+      repo:
+        description: "Repository; empty: the first one that builds it"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -44,6 +48,14 @@ jobs:
         env:
           PKG: ${{ github.event.inputs.package }}
           LINES: ${{ github.event.inputs.lines }}
+          REPO: ${{ github.event.inputs.repo }}
         run: |
-          osc -A "$OBS_API" results -r openSUSE_Tumbleweed -a x86_64 "$OBS_PROJECT" "$PKG" || true
-          osc -A "$OBS_API" remotebuildlog "$OBS_PROJECT" "$PKG" openSUSE_Tumbleweed x86_64 | tail -n "$LINES"
+          osc -A "$OBS_API" results -a x86_64 "$OBS_PROJECT" "$PKG" | tee /tmp/results || true
+          if [ -z "$REPO" ]; then
+              REPO=$(awk '$0 !~ /excluded|disabled/ && NF {print $1; exit}' /tmp/results)
+          fi
+          REPO=${REPO:-openSUSE_Tumbleweed}
+          echo "== binaries in $REPO"
+          osc -A "$OBS_API" ls -b -l -r "$REPO" -a x86_64 "$OBS_PROJECT" "$PKG" || true
+          echo "== log"
+          osc -A "$OBS_API" remotebuildlog "$OBS_PROJECT" "$PKG" "$REPO" x86_64 | tail -n "$LINES"
