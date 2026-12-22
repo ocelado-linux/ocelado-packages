@@ -16,14 +16,14 @@ jobs:
           XDG_CONFIG_DIRS=/tmp/kc:/etc/xdg /usr/bin/kded6 & k=$!
           sleep 6
           Q=$(command -v qdbus6 || command -v qdbus-qt6)
-          echo "== loaded"; gdbus call --session -d org.kde.kded6 -o /kded -m org.kde.kded6.loadedModules
-          echo "== gaccel";  gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.allShortcutInfos | tr '(' '\n' | grep -i volume
-          pactl get-sink-volume @DEFAULT_SINK@
-          for i in 1 2 3; do gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut decrease_volume; sleep 1; done
-          pactl get-sink-volume @DEFAULT_SINK@
-          gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut increase_volume; sleep 1
-          pactl get-sink-volume @DEFAULT_SINK@
-          gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut mute; sleep 1; pactl get-sink-mute @DEFAULT_SINK@
+          echo "== loaded"; timeout 8 gdbus call --session -d org.kde.kded6 -o /kded -m org.kde.kded6.loadedModules
+          echo "== gaccel";  timeout 8 gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.allShortcutInfos | tr '(' '\n' | grep -i volume
+          timeout 5 pactl get-sink-volume @DEFAULT_SINK@
+          for i in 1 2 3; do timeout 8 gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut decrease_volume; sleep 1; done
+          timeout 5 pactl get-sink-volume @DEFAULT_SINK@
+          timeout 8 gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut increase_volume; sleep 1
+          timeout 5 pactl get-sink-volume @DEFAULT_SINK@
+          timeout 8 gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut mute; sleep 1; timeout 5 pactl get-sink-mute @DEFAULT_SINK@
           ps aux | grep -E "kded|plasma" | grep -v grep; echo KDEDPID $k
           echo $k > /tmp/kpid
           X
@@ -36,12 +36,12 @@ jobs:
           cat > /tmp/s.sh <<'Y'
           export XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
           pipewire & wireplumber & pipewire-pulse & sleep 3
-          pactl load-module module-null-sink sink_name=t; pactl set-default-sink t; pactl set-sink-volume t 50%
-          timeout 60 kwin_wayland --virtual --exit-with-session /w/client.sh 2>&1 | tail -20
+          timeout 5 pactl load-module module-null-sink sink_name=t; pactl set-default-sink t; pactl set-sink-volume t 50%
+          timeout 60 kwin_wayland --virtual --exit-with-session /w/client.sh > /w/kwin.log 2>&1; echo kwin exit $?
           sleep 3; echo "== after exit"; ps aux | grep kded | grep -v grep || echo "kded gone"
           Y
           sed -i 's/^          //' /tmp/s.sh
-          su u -c 'dbus-run-session bash /tmp/s.sh'; echo ====CLIENT; cat /w/client.log
+          timeout -k 5 100 su u -c 'dbus-run-session bash /tmp/s.sh' > /w/s.log 2>&1 < /dev/null; tail -60 /w/s.log; echo ====KWIN; tail -30 /w/kwin.log; echo ====CLIENT; cat /w/client.log
           X
           sed -i 's/^          //' t.sh
-          docker run --rm --privileged -v "$PWD":/w opensuse/tumbleweed bash /w/t.sh 2>&1
+          timeout -k 5 240 docker run --rm --privileged -v "$PWD":/w opensuse/tumbleweed bash /w/t.sh 2>&1
