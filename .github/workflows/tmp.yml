@@ -1,0 +1,47 @@
+name: tmp volume test
+on: {push: {branches: [tmp-growser-inspect]}}
+permissions: {contents: read}
+jobs:
+  i:
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash {0}
+        run: |
+          cat > client.sh <<'X'
+          #!/bin/bash
+          exec >/w/client.log 2>&1
+          echo "in session: $WAYLAND_DISPLAY"
+          mkdir -p /tmp/kc; for f in /usr/lib64/qt6/plugins/kf6/kded/*.so; do m=$(basename $f .so); [ $m = audioshortcutsservice ] || printf '[Module-%s]\nautoload=false\n\n' $m; done > /tmp/kc/kded6rc
+          ls /usr/lib64/qt6/plugins/kf6/kded/
+          XDG_CONFIG_DIRS=/tmp/kc:/etc/xdg /usr/bin/kded6 & k=$!
+          sleep 6
+          Q=$(command -v qdbus6 || command -v qdbus-qt6)
+          echo "== loaded"; $Q org.kde.kded6 /kded org.kde.kded6.loadedModules
+          echo "== gaccel"; $Q org.kde.kglobalaccel; gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.allShortcutInfos | tr '(' '\n' | grep -i volume
+          pactl get-sink-volume @DEFAULT_SINK@
+          for i in 1 2 3; do gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut decrease_volume; sleep 1; done
+          pactl get-sink-volume @DEFAULT_SINK@
+          gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut increase_volume; sleep 1
+          pactl get-sink-volume @DEFAULT_SINK@
+          gdbus call --session -d org.kde.kglobalaccel -o /component/kmix -m org.kde.kglobalaccel.Component.invokeShortcut mute; sleep 1; pactl get-sink-mute @DEFAULT_SINK@
+          ps aux | grep -E "kded|plasma" | grep -v grep; echo KDEDPID $k
+          echo $k > /tmp/kpid
+          X
+          sed -i 's/^          //' client.sh; chmod +x client.sh
+          cat > t.sh <<'X'
+          zypper -q --non-interactive --gpg-auto-import-keys ref >/dev/null
+          zypper -q --non-interactive in --no-recommends kwin6 kded6 plasma6-pa pipewire pipewire-pulseaudio wireplumber pulseaudio-utils qt6-tools-qdbus dbus-1-daemon dbus-1 glib2-tools procps findutils Mesa-dri xwayland kglobalacceld6 2>&1 | tail -5
+          rpm -qf /usr/lib64/qt6/plugins/kf6/kded/audioshortcutsservice.so /usr/bin/kded6 /usr/bin/kwin_wayland
+          useradd -m u; mkdir -p /run/user/1000; chown u /run/user/1000 /w; chmod 700 /run/user/1000
+          cat > /tmp/s.sh <<'Y'
+          export XDG_RUNTIME_DIR=/run/user/1000 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
+          pipewire & wireplumber & pipewire-pulse & sleep 3
+          pactl load-module module-null-sink sink_name=t; pactl set-default-sink t; pactl set-sink-volume t 50%
+          timeout 60 kwin_wayland --virtual --exit-with-session /w/client.sh 2>&1 | tail -20
+          sleep 3; echo "== after exit"; ps aux | grep kded | grep -v grep || echo "kded gone"
+          Y
+          sed -i 's/^          //' /tmp/s.sh
+          su u -c 'dbus-run-session bash /tmp/s.sh'; echo ====CLIENT; cat /w/client.log
+          X
+          sed -i 's/^          //' t.sh
+          docker run --rm --privileged -v "$PWD":/w opensuse/tumbleweed bash /w/t.sh 2>&1
