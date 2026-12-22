@@ -7,7 +7,7 @@
 #
 
 Name:           ocelado-agama
-Version:        0.3.2
+Version:        0.4.0
 Release:        0
 Summary:        Ocelado Linux for the Agama installer
 License:        MIT
@@ -21,6 +21,8 @@ Source4:        Ocelado.svg
 # (same file as ocelado-repo.key in ocelado-release)
 Source5:        ocelado-repo.key
 Source6:        ocelado_desktop_minimal.yaml
+Source7:        ocelado_handheld_irori.yaml
+Source8:        ocelado_deck_irori.yaml
 BuildArch:      noarch
 
 %description
@@ -32,7 +34,8 @@ Requires:       agama
 
 %description -n ocelado-agama-products
 Ocelado Linux products for the Agama installer: Steam Deck, AMD handhelds
-(AOKZOE, OneXPlayer...), Desktop and Desktop Minimal.
+(AOKZOE, OneXPlayer...), both also with Irori as Game Mode, Desktop and
+Desktop Minimal.
 
 %package -n ocelado-agama-branding
 Summary:        Ocelado Linux appearance for the Agama installer
@@ -53,6 +56,8 @@ install -D -m 0644 %{SOURCE0} %{buildroot}%{_datadir}/agama/products.d/ocelado_d
 install -D -m 0644 %{SOURCE1} %{buildroot}%{_datadir}/agama/products.d/ocelado_handheld.yaml
 install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/agama/products.d/ocelado_desktop.yaml
 install -D -m 0644 %{SOURCE6} %{buildroot}%{_datadir}/agama/products.d/ocelado_desktop_minimal.yaml
+install -D -m 0644 %{SOURCE7} %{buildroot}%{_datadir}/agama/products.d/ocelado_handheld_irori.yaml
+install -D -m 0644 %{SOURCE8} %{buildroot}%{_datadir}/agama/products.d/ocelado_deck_irori.yaml
 install -D -m 0644 %{SOURCE5} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-ocelado-obs.asc
 install -D -m 0644 %{SOURCE3} %{buildroot}%{_datadir}/agama/web_ui/assets/appearance/brand.css
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/agama/web_ui/assets/logos/Ocelado.svg
