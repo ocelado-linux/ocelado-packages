@@ -1,0 +1,70 @@
+diff --git a/crates/feature-bigpicture/locales/en.json b/crates/feature-bigpicture/locales/en.json
+index 3d057fe..c9cbf1f 100644
+--- a/crates/feature-bigpicture/locales/en.json
++++ b/crates/feature-bigpicture/locales/en.json
+@@ -241,6 +241,7 @@
+   "bigpicture.menu.interface_size_auto": "Interface size: Auto ({percent}%)",
+   "bigpicture.menu.layout": "Home layout: {layout}",
+   "bigpicture.menu.log_out": "Log out",
++  "bigpicture.menu.switch_desktop": "Switch to Desktop",
+   "bigpicture.menu.minimize": "Minimize Irori",
+   "bigpicture.menu.pause_downloads": "Pause downloads",
+   "bigpicture.menu.power_off": "Power off",
+@@ -689,6 +690,7 @@
+   "bigpicture.power.game_running": "“{title}” is running: Irori stops it and syncs its saves first.",
+   "bigpicture.power.games_running": "Games are running: Irori stops them and syncs their saves first.",
+   "bigpicture.power.log_out_title": "Log out of this computer?",
++  "bigpicture.power.switch_desktop_title": "Switch to Desktop Mode?",
+   "bigpicture.power.power_off_title": "Power off this computer?",
+   "bigpicture.power.restart_title": "Restart this computer?",
+   "bigpicture.power.sleep_description": "Open programs stay as they are until the computer wakes.",
+diff --git a/crates/feature-bigpicture/locales/es.json b/crates/feature-bigpicture/locales/es.json
+index fa11e46..c0932a8 100644
+--- a/crates/feature-bigpicture/locales/es.json
++++ b/crates/feature-bigpicture/locales/es.json
+@@ -238,6 +238,7 @@
+   "bigpicture.menu.interface_size_auto": "Tamaño de interfaz: Auto ({percent}%)",
+   "bigpicture.menu.layout": "Diseño de Inicio: {layout}",
+   "bigpicture.menu.log_out": "Cerrar sesión",
++  "bigpicture.menu.switch_desktop": "Cambiar al escritorio",
+   "bigpicture.menu.minimize": "Minimizar Irori",
+   "bigpicture.menu.pause_downloads": "Pausar descargas",
+   "bigpicture.menu.power_off": "Apagar",
+@@ -679,6 +680,7 @@
+   "bigpicture.power.game_running": "«{title}» se está ejecutando: Irori lo cerrará y sincronizará sus partidas guardadas antes.",
+   "bigpicture.power.games_running": "Hay juegos en ejecución: Irori los cerrará y sincronizará sus partidas guardadas antes.",
+   "bigpicture.power.log_out_title": "¿Cerrar la sesión en este equipo?",
++  "bigpicture.power.switch_desktop_title": "¿Cambiar al modo escritorio?",
+   "bigpicture.power.power_off_title": "¿Apagar este equipo?",
+   "bigpicture.power.restart_title": "¿Reiniciar este equipo?",
+   "bigpicture.power.sleep_description": "Los programas abiertos se quedan como están hasta que el equipo se reactive.",
+diff --git a/crates/feature-bigpicture/src/model.rs b/crates/feature-bigpicture/src/model.rs
+index 139a997..aa33c8e 100644
+--- a/crates/feature-bigpicture/src/model.rs
++++ b/crates/feature-bigpicture/src/model.rs
+@@ -1008,6 +1008,10 @@ pub(crate) fn power_label(action: PowerAction) -> &'static str {
+         PowerAction::PowerOff => "bigpicture.menu.power_off",
+         PowerAction::Restart => "bigpicture.menu.restart",
+         PowerAction::Sleep => "bigpicture.menu.sleep",
++        // Ocelado: leaving the standalone session goes to Desktop Mode
++        PowerAction::LogOut if irori_core::platform::in_standalone_session() => {
++            "bigpicture.menu.switch_desktop"
++        }
+         PowerAction::LogOut => "bigpicture.menu.log_out",
+     }
+ }
+diff --git a/crates/feature-bigpicture/src/view/system.rs b/crates/feature-bigpicture/src/view/system.rs
+index 58b657d..7d9283f 100644
+--- a/crates/feature-bigpicture/src/view/system.rs
++++ b/crates/feature-bigpicture/src/view/system.rs
+@@ -19,6 +19,10 @@ pub(super) fn power_title(action: PowerAction) -> SharedString {
+         PowerAction::PowerOff => "bigpicture.power.power_off_title",
+         PowerAction::Restart => "bigpicture.power.restart_title",
+         PowerAction::Sleep => "bigpicture.power.sleep_title",
++        // Ocelado: leaving the standalone session goes to Desktop Mode
++        PowerAction::LogOut if irori_core::platform::in_standalone_session() => {
++            "bigpicture.power.switch_desktop_title"
++        }
+         PowerAction::LogOut => "bigpicture.power.log_out_title",
+     })
+ }
