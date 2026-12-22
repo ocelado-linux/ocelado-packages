@@ -7,7 +7,7 @@
 #
 
 Name:           ocelado-agama
-Version:        0.4.1
+Version:        0.4.2
 Release:        0
 Summary:        Ocelado Linux for the Agama installer
 License:        MIT
@@ -23,6 +23,8 @@ Source5:        ocelado-repo.key
 Source6:        ocelado_desktop_minimal.yaml
 Source7:        ocelado_handheld_irori.yaml
 Source8:        ocelado_deck_irori.yaml
+# on-screen keyboard for touch screens (added to index.html by the ISO config.sh)
+Source9:        ocelado-osk.js
 BuildArch:      noarch
 
 %description
@@ -58,6 +60,7 @@ install -D -m 0644 %{SOURCE2} %{buildroot}%{_datadir}/agama/products.d/ocelado_d
 install -D -m 0644 %{SOURCE6} %{buildroot}%{_datadir}/agama/products.d/ocelado_desktop_minimal.yaml
 install -D -m 0644 %{SOURCE7} %{buildroot}%{_datadir}/agama/products.d/ocelado_handheld_irori.yaml
 install -D -m 0644 %{SOURCE8} %{buildroot}%{_datadir}/agama/products.d/ocelado_deck_irori.yaml
+install -D -m 0644 %{SOURCE9} %{buildroot}%{_datadir}/agama/web_ui/ocelado-osk.js
 install -D -m 0644 %{SOURCE5} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-ocelado-obs.asc
 install -D -m 0644 %{SOURCE3} %{buildroot}%{_datadir}/agama/web_ui/assets/appearance/brand.css
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/agama/web_ui/assets/logos/Ocelado.svg
@@ -77,6 +80,7 @@ install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/agama/web_ui/assets/logos/
 %dir %{_datadir}/agama/web_ui/assets
 %dir %{_datadir}/agama/web_ui/assets/appearance
 %dir %{_datadir}/agama/web_ui/assets/logos
+%{_datadir}/agama/web_ui/ocelado-osk.js
 %{_datadir}/agama/web_ui/assets/appearance/brand.css
 %{_datadir}/agama/web_ui/assets/logos/Ocelado.svg
 

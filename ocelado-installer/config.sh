@@ -307,6 +307,15 @@ mkdir -p /etc/agama.d
 # insists on running systemd as PID 1 :-/
 ls -1 -d /usr/lib/locale/*.utf8 | sed -e "s#/usr/lib/locale/##" -e "s#utf8#UTF-8#" > /etc/agama.d/locales
 
+# Ocelado: on-screen keyboard for handhelds (gnome-kiosk has none)
+ui=/usr/share/agama/web_ui
+if [ -f "$ui/ocelado-osk.js" ]; then
+    sed -i 's#</body>#<script src="./ocelado-osk.js"></script></body>#' "$ui/index.html"
+    # the web server prefers a precompressed copy, which would lack it
+    rm -f "$ui/index.html.gz"
+    grep -q 'ocelado-osk.js' "$ui/index.html" || { echo "ERROR: could not add the on-screen keyboard to Agama"; exit 1; }
+fi
+
 # delete translations and unsupported languages (makes ISO about 22MiB smaller)
 # build list of ignore options for "ls" with supported languages like "-I cs -I cs_CZ ..."
 # languages.json is like: { "ca-ES": "Català", "de-DE": "Deutsch", ...}
