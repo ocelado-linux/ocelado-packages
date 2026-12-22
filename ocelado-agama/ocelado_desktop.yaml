@@ -9,11 +9,11 @@ translations:
     es: "Escritorio KDE Plasma para PCs y portátiles de juego, sobre una base inmutable de openSUSE Tumbleweed con actualizaciones automáticas en segundo plano."
 software:
   installation_repositories:
-    - url: https://download.opensuse.org/tumbleweed/repo/oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/oss/
       archs: x86_64
-    - url: https://download.opensuse.org/tumbleweed/repo/non-oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/non-oss/
       archs: x86_64
-    - url: https://download.opensuse.org/update/tumbleweed/
+    - url: https://cdn.opensuse.org/update/tumbleweed/
       archs: x86_64
     - url: https://download.opensuse.org/repositories/home:/Luthenis:/ogc-handheld/openSUSE_Tumbleweed/
       archs: x86_64

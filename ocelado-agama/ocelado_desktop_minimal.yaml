@@ -9,11 +9,11 @@ translations:
     es: "KDE Plasma mínimo (solo Konsole, Dolphin y Flatpak) para quien quiera montarse su propio escritorio, sobre una base inmutable de openSUSE Tumbleweed."
 software:
   installation_repositories:
-    - url: https://download.opensuse.org/tumbleweed/repo/oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/oss/
       archs: x86_64
-    - url: https://download.opensuse.org/tumbleweed/repo/non-oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/non-oss/
       archs: x86_64
-    - url: https://download.opensuse.org/update/tumbleweed/
+    - url: https://cdn.opensuse.org/update/tumbleweed/
       archs: x86_64
     - url: https://download.opensuse.org/repositories/home:/Luthenis:/ogc-handheld/openSUSE_Tumbleweed/
       archs: x86_64

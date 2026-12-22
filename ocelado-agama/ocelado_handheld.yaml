@@ -9,11 +9,11 @@ translations:
     es: "Modo Juego de Steam al estilo SteamOS y escritorio KDE Plasma para consolas portátiles AMD (AOKZOE, OneXPlayer...), sobre una base inmutable de openSUSE Tumbleweed con el kernel de openSUSE."
 software:
   installation_repositories:
-    - url: https://download.opensuse.org/tumbleweed/repo/oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/oss/
       archs: x86_64
-    - url: https://download.opensuse.org/tumbleweed/repo/non-oss/
+    - url: https://cdn.opensuse.org/tumbleweed/repo/non-oss/
       archs: x86_64
-    - url: https://download.opensuse.org/update/tumbleweed/
+    - url: https://cdn.opensuse.org/update/tumbleweed/
       archs: x86_64
     - url: https://download.opensuse.org/repositories/home:/Luthenis:/ogc-handheld/openSUSE_Tumbleweed/
       archs: x86_64
