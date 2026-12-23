@@ -20,8 +20,6 @@ License:        GPL-3.0-or-later
 URL:            https://irori.app
 Source0:        irori-%{version}.tar.gz
 Source1:        irori-%{version}-vendor.tar.zst
-# in the standalone session "Log out" goes to Desktop Mode: say so
-Patch0:         irori-switch-to-desktop.patch
 
 ExclusiveArch:  x86_64 aarch64
 
@@ -81,7 +79,7 @@ Optional Wayland display-manager session that launches Irori directly in Big
 Picture mode without starting a full desktop environment.
 
 %prep
-%autosetup -p1 -n irori-%{version}
+%autosetup -n irori-%{version}
 tar --zstd -xf %{SOURCE1}
 # some vendored crates ship .rs files with +x bits, which makes rpm's shebang
 # mangling read their #![...] attributes as broken shebangs
