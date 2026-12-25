@@ -3,7 +3,7 @@
 # OBS has no server-side cargo_vendor, so the source tarball and the vendored
 # crates are made here and uploaded. Bump REV to update openbnet.
 set -euo pipefail
-REV=30d7f7c7d4d3ddcde7ce24596a9f7234a5aa29e7
+REV=22661cdd2769f200ad6c2d70c0e29143fddc81e6
 URL=https://github.com/GloriousEggroll/openbnet.git
 dst=$1
 
