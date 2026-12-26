@@ -12,5 +12,7 @@ members="$(getent group wheel | cut -d: -f4)"
 if getent group wheel >/dev/null && [ -z "$members" ]; then
     usermod -aG wheel "$user"
 fi
+# openSUSE games repository (its key comes from the installer)
+/usr/libexec/ocelado/games-repo || :
 mkdir -p /var/lib/ocelado
 touch /var/lib/ocelado/firstboot.done

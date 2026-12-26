@@ -87,6 +87,14 @@ if [ -n "$continuable" ] && [ -z "$no_continue" ]; then
     esac
 fi
 
+# a plain "dup" also adds the openSUSE games repository, once, at the end of
+# the same snapshot (see the script)
+games=/usr/libexec/ocelado/games-repo
+if [ "$cmd" = dup ] && [ -x "$games" ] && [ ! -e /etc/ocelado/games-repo.done ]; then
+    for last in "$@"; do :; done
+    [ "$last" = dup ] && set -- "$@" run "$games" --import
+fi
+
 merged=
 if findmnt -n -t overlay /usr >/dev/null 2>&1; then
     merged=1

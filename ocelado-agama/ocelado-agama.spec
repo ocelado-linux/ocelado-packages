@@ -7,7 +7,7 @@
 #
 
 Name:           ocelado-agama
-Version:        0.4.4
+Version:        0.4.5
 Release:        0
 Summary:        Ocelado Linux for the Agama installer
 License:        MIT
@@ -28,6 +28,8 @@ Source9:        ocelado-osk.js
 # https://growser.org/growser-signing-key.pub
 # fingerprint 9881 9EF6 618B 88A1 FA27 7488 2DD2 1359 5059 E6FD
 Source10:       growser-signing-key.pub
+# key of the OBS project "games" (same file as in ocelado-release)
+Source11:       games-repo.key
 BuildArch:      noarch
 
 %description
@@ -66,6 +68,7 @@ install -D -m 0644 %{SOURCE8} %{buildroot}%{_datadir}/agama/products.d/ocelado_d
 install -D -m 0644 %{SOURCE9} %{buildroot}%{_datadir}/agama/web_ui/ocelado-osk.js
 install -D -m 0644 %{SOURCE5} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-ocelado-obs.asc
 install -D -m 0644 %{SOURCE10} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-growser.asc
+install -D -m 0644 %{SOURCE11} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-games.asc
 install -D -m 0644 %{SOURCE3} %{buildroot}%{_datadir}/agama/web_ui/assets/appearance/brand.css
 install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/agama/web_ui/assets/logos/Ocelado.svg
 
@@ -78,6 +81,7 @@ install -D -m 0644 %{SOURCE4} %{buildroot}%{_datadir}/agama/web_ui/assets/logos/
 %dir %{_prefix}/lib/rpm/gnupg/keys
 %{_prefix}/lib/rpm/gnupg/keys/gpg-ocelado-obs.asc
 %{_prefix}/lib/rpm/gnupg/keys/gpg-growser.asc
+%{_prefix}/lib/rpm/gnupg/keys/gpg-games.asc
 
 %files -n ocelado-agama-branding
 %dir %{_datadir}/agama

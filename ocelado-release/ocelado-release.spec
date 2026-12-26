@@ -10,7 +10,7 @@
 #
 
 Name:           ocelado-release
-Version:        1.63
+Version:        1.64
 Release:        0
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.4
@@ -71,6 +71,10 @@ Source40:       ocelado-oxp-rgb-fix.service
 Source41:       90-ocelado-oxp-rgb.rules
 # Growser as the default browser (ocelado-default-browser)
 Source42:       ocelado-kde-mimeapps.list
+# openSUSE games repository, added by the script once its key is trusted
+Source43:       ocelado-games-repo
+Source44:       games.repo
+Source45:       games-repo.key
 # fonts and scrollbar images are taken from the openSUSE theme
 BuildRequires:  grub2-branding-openSUSE
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
@@ -229,6 +233,9 @@ install -D -m 0644 %{SOURCE19} %{buildroot}%{_prefix}/lib/rpm/gnupg/keys/gpg-pub
 install -D -m 0644 %{SOURCE7} %{buildroot}%{_presetdir}/80-ocelado.preset
 install -D -m 0755 %{SOURCE8} %{buildroot}%{_libexecdir}/ocelado/setup-system
 install -D -m 0755 %{SOURCE9} %{buildroot}%{_libexecdir}/ocelado/firstboot
+install -D -m 0755 %{SOURCE43} %{buildroot}%{_libexecdir}/ocelado/games-repo
+install -D -m 0644 %{SOURCE44} %{buildroot}%{_datadir}/ocelado/games-repo/games.repo
+install -D -m 0644 %{SOURCE45} %{buildroot}%{_datadir}/ocelado/games-repo/games-repo.key
 install -D -m 0644 %{SOURCE10} %{buildroot}%{_unitdir}/ocelado-firstboot.service
 # GRUB: boot the kernel type (ogc/tkg) chosen last
 install -D -m 0755 %{SOURCE16} %{buildroot}%{_libexecdir}/ocelado/grub-default
@@ -395,6 +402,8 @@ fi
 %{_presetdir}/80-ocelado.preset
 %{_libexecdir}/ocelado/setup-system
 %{_libexecdir}/ocelado/firstboot
+%{_libexecdir}/ocelado/games-repo
+%{_datadir}/ocelado/games-repo
 %{_unitdir}/ocelado-firstboot.service
 %{_libexecdir}/ocelado/grub-default
 %{_unitdir}/ocelado-flathub.service
