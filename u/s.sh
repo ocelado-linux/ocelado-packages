@@ -10,8 +10,15 @@ shot() { mkdir -p /etc/plymouth; printf '[Daemon]\nTheme=%s\nShowDelay=0\n' $1 >
   sleep 1; timeout 5 plymouth show-splash; }
 cap() { import -window root $W/$1.png; }
 end() { timeout 5 plymouth quit --retain-splash & sleep .3; cap $1; sleep .5; pkill plymouthd; kill $X; sleep 1; }
-shot ocelado 1920x1080 boot a; sleep 1; cap a1; sleep 4; cap a2; end a3
-shot ocelado 1280x800 boot b; sleep 4; (timeout 8 plymouth ask-for-password --prompt="Please enter passphrase for disk cr_root" & ) ; sleep 1; cap b1; end b2
-shot ocelado-line 1280x800 boot c; sleep 4; cap c1; end c2
-shot ocelado 2560x1600 shutdown d; sleep .3; cap d1; sleep 2; cap d2; end d3
+
+apt-get install -y -qq xdotool >/dev/null 2>&1
+S=$T/ocelado/ocelado.script; cp $S /tmp/orig
+sed -i 's/progress > 0.93/progress > 0.0001/' $S
+shot ocelado 1920x1080 boot a; sleep 5; cap a1; end x1
+cp /tmp/orig $S; sed -i 's/if (sleeping) draw_sleeping(); else draw_awake();/if (global.t > 1) quit_callback(); else draw_awake();/' $S
+shot ocelado 1920x1080 boot b; sleep 3; cap a2; end x1
+cp /tmp/orig $S
+shot ocelado 3840x2160 boot c; sleep 4; (timeout 8 plymouth ask-for-password --prompt="Please enter passphrase for disk cr_root" >/tmp/pw & ) ; sleep 1; xdotool mousemove 1900 1000; xdotool type "ocelado12"; sleep .5; cap a3; xdotool key Return; sleep 1; cap b1; echo "typed: $(cat /tmp/pw)"; plymouth display-message --text="Applying updates"; sleep .5; cap b2; end x1
+shot ocelado-line 1920x1080 boot d; sleep 4; (timeout 8 plymouth ask-for-password --prompt="Please enter passphrase" >/dev/null & ) ; sleep 1; xdotool type "ocelado"; sleep .5; cap c1; end x1
+shot ocelado 800x1280 boot e; sleep 4; cap c2; end x1
 grep -iE "renderer|script|x11|unable|could not" dbg-a.txt | cut -c1-190 | head -40; tail -3 dbg-a.txt
