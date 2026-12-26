@@ -4,6 +4,7 @@ name: Update upstream versions
 # newest commit or release and let the OBS sync rebuild them.
 #   openbnet  follows the master branch (no releases yet)
 #   irori     follows the newest v* tag
+#   cargo-xwin  follows the newest v* tag
 #   umu-launcher  follows the newest release tag (x.y.z, no release candidates)
 on:
   schedule:
@@ -46,6 +47,15 @@ jobs:
               sed -i "s/^VER=.*/VER=$ver/" irori/obs-prepare.sh
               echo "irori -> $ver"
               changed="$changed irori"
+          fi
+
+          # cargo-xwin: newest vX.Y.Z tag
+          ver=$(git ls-remote --tags --refs https://github.com/rust-cross/cargo-xwin.git 'v*' \
+                | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
+          if [ -n "$ver" ] && ! grep -q "^VER=$ver$" cargo-xwin/obs-prepare.sh; then
+              sed -i "s/^VER=.*/VER=$ver/" cargo-xwin/obs-prepare.sh
+              echo "cargo-xwin -> $ver"
+              changed="$changed cargo-xwin"
           fi
 
           # umu-launcher: newest x.y.z tag (x.y.z.rcN are left out)
