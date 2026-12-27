@@ -14,7 +14,8 @@ and desktop PCs. One folder per package of the OBS project
 | `ocelado-installer` | Installer ISO: openSUSE's agama-installer image (agama-project/agama, `live/src`) with the Ocelado products |
 | `deckifier` | Game Mode / Desktop Mode switching; sources in [ocelado-linux/deckifier](https://github.com/ocelado-linux/deckifier) |
 | `kernel-ogc`, `kernel-tkg` (+ `-signed`) | Retired: Ocelado uses openSUSE's `kernel-default`. Kept here, not synced |
-| `plymouth-theme-ibm` | Default boot splash |
+| `plymouth-theme-ocelado` | Default boot splash, made from the logo; two themes: `ocelado` and `ocelado-line` |
+| `plymouth-theme-ibm` | Previous boot splash, optional |
 | `jupiter-hw-support`, `steam-jupiter-bootstrap` | Steam Deck support |
 | `ogc-handheld-image` | KIWI disk image (build disabled, replaced by the installer) |
 
@@ -38,7 +39,7 @@ Actions → *Sync packages to OBS* → **Run workflow** (empty = all).
 
 Synced: `deckifier`, `ocelado-agama`, `ocelado-installer`,
 `ocelado-plasma-fixes`, `ocelado-release`, `patterns-ogc-handheld`,
-`plymouth-theme-ibm`. For the kernels only the spec body comes from here: the
+`plymouth-theme-ibm`, `plymouth-theme-ocelado`. For the kernels only the spec body comes from here: the
 version lines, `_service` and source tarballs stay as the updater left them on
 OBS. The sync only adds and updates
 files; to delete a file, also delete it on OBS.

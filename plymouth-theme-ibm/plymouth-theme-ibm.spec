@@ -1,12 +1,12 @@
 #
 # spec file for package plymouth-theme-ibm
 #
-# "ibm" boot splash from adi1090x/plymouth-themes (pack_3/ibm), the default
-# Plymouth theme of Ocelado Linux.
+# "ibm" boot splash from adi1090x/plymouth-themes (pack_3/ibm), the
+# first Plymouth theme of Ocelado Linux.
 #
 
 Name:           plymouth-theme-ibm
-Version:        0+git20230822
+Version:        0+git20230822.1
 Release:        0
 Summary:        IBM-style animated Plymouth boot splash
 License:        GPL-3.0-only
@@ -37,13 +37,18 @@ install -m 0644 ibm.plymouth ibm.script *.png %{buildroot}%{_datadir}/plymouth/t
 
 %post
 %{?regenerate_initrd_post}
+if [ "$1" = 1 ]; then
+    touch /run/ibm-plymouth-theme
+fi
 
 %posttrans
-# make it the default theme (the splash lives in the initrd: regenerate it)
-if [ "$(plymouth-set-default-theme 2>/dev/null)" != ibm ]; then
+# default theme on the first installation only: updates respect the choice of
+# the user (the default of Ocelado is now plymouth-theme-ocelado)
+if [ -e /run/ibm-plymouth-theme ]; then
+    rm -f /run/ibm-plymouth-theme
     plymouth-set-default-theme ibm || :
-    %{?regenerate_initrd_posttrans}
 fi
+%{?regenerate_initrd_posttrans}
 
 %files
 %license LICENSE

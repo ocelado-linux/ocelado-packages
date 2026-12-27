@@ -8,7 +8,7 @@
 #
 
 Name:           patterns-ogc-handheld
-Version:        20261222
+Version:        20261227
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
@@ -221,8 +221,8 @@ Requires:       iio-sensor-proxy
 Requires:       plymouth
 Requires:       plymouth-dracut
 Requires:       plymouth-branding-openSUSE
-# ogc: Ocelado boot splash (adi1090x "ibm" theme), set as default
-Requires:       plymouth-theme-ibm
+# ogc: Ocelado boot splash, set as default on its first installation
+Requires:       plymouth-theme-ocelado
 #Vulkan
 Requires:       kernel-firmware-amdgpu
 Requires:       libdrm_amdgpu1
