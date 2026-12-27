@@ -11,14 +11,14 @@ shot() { mkdir -p /etc/plymouth; printf '[Daemon]\nTheme=%s\nShowDelay=0\n' $1 >
 cap() { import -window root $W/$1.png; }
 end() { timeout 5 plymouth quit --retain-splash & sleep .3; cap $1; sleep .5; pkill plymouthd; kill $X; sleep 1; }
 
-apt-get install -y -qq xdotool >/dev/null 2>&1
-S=$T/ocelado/ocelado.script; cp $S /tmp/orig
-sed -i 's/progress > 0.93/progress > 0.0001/' $S
-shot ocelado 1920x1080 boot a; sleep 5; cap a1; end x1
-cp /tmp/orig $S; sed -i 's/if (sleeping) draw_sleeping(); else draw_awake();/if (global.t > 1) quit_callback(); else draw_awake();/' $S
-shot ocelado 1920x1080 boot b; sleep 3; cap a2; end x1
-cp /tmp/orig $S
-shot ocelado 3840x2160 boot c; sleep 4; (timeout 8 plymouth ask-for-password --prompt="Please enter passphrase for disk cr_root" >/tmp/pw & ) ; sleep 1; xdotool mousemove 1900 1000; xdotool type "ocelado12"; sleep .5; cap a3; xdotool key Return; sleep 1; cap b1; echo "typed: $(cat /tmp/pw)"; plymouth display-message --text="Applying updates"; sleep .5; cap b2; end x1
-shot ocelado-line 1920x1080 boot d; sleep 4; (timeout 8 plymouth ask-for-password --prompt="Please enter passphrase" >/dev/null & ) ; sleep 1; xdotool type "ocelado"; sleep .5; cap c1; end x1
-shot ocelado 800x1280 boot e; sleep 4; cap c2; end x1
-grep -iE "renderer|script|x11|unable|could not" dbg-a.txt | cut -c1-190 | head -40; tail -3 dbg-a.txt
+
+apt-get install -y -qq ffmpeg >/dev/null 2>&1
+rec() { # theme name
+ S=$T/$1/$1.script; cp $S /tmp/orig
+ sed -i 's/progress > 0.93 \&\& global.t > 3/global.t > 6/' $S
+ mkdir -p /etc/plymouth; printf '[Daemon]\nTheme=%s\nShowDelay=0\n' $1 > /etc/plymouth/plymouthd.conf
+ Xvfb :9 -screen 0 1920x1080x24 >/dev/null 2>&1 & X=$!; sleep 1.5; export DISPLAY=:9
+ ffmpeg -v error -y -f x11grab -framerate 20 -video_size 1920x1080 -i :9 -t 11 -vf scale=960:-2 -c:v libx264 -preset ultrafast -crf 18 $W/$2.mp4 & F=$!
+ plymouthd --mode=boot --no-daemon --tty=/dev/tty8 --kernel-command-line="quiet splash plymouth.ignore-serial-consoles plymouth.ignore-udev" >/dev/null 2>&1 &
+ sleep 1; timeout 5 plymouth show-splash; wait $F; pkill plymouthd; kill $X; sleep 1; cp /tmp/orig $S; }
+rec ocelado v; rec ocelado-line l; ls -la $W/*.mp4
