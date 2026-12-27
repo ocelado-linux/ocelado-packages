@@ -9,7 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - shell: bash {0}
         run: |
-          sudo timeout 300 bash u/s.sh 2>&1; echo THEEND
-          sudo chown -R $USER u; cd u; for f in a1 a2 a3 b1 b2 c1 c2; do convert $f.png -resize x540 -quality 82 $f.jpg; done
-          montage a1.jpg a2.jpg a3.jpg b1.jpg b2.jpg c1.jpg c2.jpg -tile 3x -geometry +6+6 -background '#444' sheet.jpg
-          echo "SHEET $(base64 -w0 sheet.jpg | fold -w 60000 | sed 's/^/SHEET /')"
+          docker run --rm -v "$PWD/u":/w opensuse/tumbleweed timeout 400 bash /w/t.sh 2>&1; echo THEEND

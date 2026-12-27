@@ -8,7 +8,7 @@ Name:           plymouth-theme-ocelado
 Version:        1.0
 Release:        0
 Summary:        Ocelado Linux boot splash
-License:        GPL-3.0-or-later
+License:        MIT
 URL:            https://ocelado-linux.github.io
 Source0:        ocelado-assets.tar.xz
 Source1:        ocelado.script
@@ -64,13 +64,12 @@ done
 # default theme on the first installation only: later updates respect
 # whatever the user has chosen
 if [ "$1" = 1 ]; then
-    mkdir -p %{_localstatedir}/lib/rpm-state/ocelado
-    touch %{_localstatedir}/lib/rpm-state/ocelado/plymouth-theme
+    touch /run/ocelado-plymouth-theme
 fi
 
 %posttrans
-if [ -e %{_localstatedir}/lib/rpm-state/ocelado/plymouth-theme ]; then
-    rm -f %{_localstatedir}/lib/rpm-state/ocelado/plymouth-theme
+if [ -e /run/ocelado-plymouth-theme ]; then
+    rm -f /run/ocelado-plymouth-theme
     plymouth-set-default-theme ocelado || :
 fi
 %{?regenerate_initrd_posttrans}

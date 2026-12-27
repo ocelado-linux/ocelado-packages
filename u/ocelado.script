@@ -120,7 +120,7 @@ fun draw_awake() {
     // slow, faint pulse
     if (f >= INTRO)
         for (i = 0; i < 3; i++)
-            spot[i].SetOpacity(0.5 + 0.5 * Math.Cos((t - INTRO / 20 - i * 0.0) * 2.85));
+            spot[i].SetOpacity(0.5 + 0.5 * Math.Cos((t - INTRO / 20) * 2.85));
 
     name.SetOpacity(0.92 * ramp(t, 1.9, 2.7));
     powered_level = 0.60;
@@ -167,6 +167,7 @@ fun quit_callback() {
         for (i = 0; i < 3; i++) spot[i].SetOpacity(1);
         eye.SetOpacity(1);
         name.SetOpacity(0.92);
+        if (inline) powered.SetOpacity(0.80); else powered.SetOpacity(0.60);
         ring.SetOpacity(0);
         full.SetOpacity(1 - global.asking);
     }
