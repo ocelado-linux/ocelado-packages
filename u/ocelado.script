@@ -116,21 +116,24 @@ fun draw_awake() {
         global.frame_shown = f;
         if (f < INTRO) head.SetImage(intro[f]); else head.SetImage(head_image);
     }
-    // the last intro frame has the spots fully lit: fade from there into a
-    // slow, faint pulse
+    // the last intro frame has the spots fully lit: from there, a slow and
+    // faint pulse that runs from one spot to the next
     if (f >= INTRO)
-        for (i = 0; i < 3; i++)
-            spot[i].SetOpacity(0.5 + 0.5 * Math.Cos((t - INTRO / 20) * 2.85));
+        for (i = 0; i < 3; i++) {
+            u = t - 2.7 - i * 0.28;
+            if (u < 0) u = 0;
+            spot[i].SetOpacity(0.667 + 0.333 * Math.Cos(u * 2.856));
+        }
 
-    name.SetOpacity(0.92 * ramp(t, 1.9, 2.7));
+    name.SetOpacity(0.92 * ramp(t, 2.0, 2.8));
     powered_level = 0.60;
     if (inline) powered_level = 0.80;
-    powered.SetOpacity(powered_level * ramp(t, 2.4, 3.2));
+    powered.SetOpacity(powered_level * ramp(t, 2.6, 3.4));
 
     lit = 0;
     if (global.ready_at > 0) lit = ramp(t, global.ready_at, global.ready_at + 0.5);
     eye.SetOpacity(lit);
-    show = ramp(t, 2.2, 3.0) * (1 - global.asking);
+    show = ramp(t, 2.4, 3.2) * (1 - global.asking);
     ring.SetImage(spin[Math.Int(t * SPIN) % SPIN]);
     ring.SetOpacity(show * (1 - lit));
     full.SetOpacity(show * lit);
