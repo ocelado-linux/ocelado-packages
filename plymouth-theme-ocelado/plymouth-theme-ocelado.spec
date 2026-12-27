@@ -5,7 +5,7 @@
 #
 
 Name:           plymouth-theme-ocelado
-Version:        1.0
+Version:        1.0.1
 Release:        0
 Summary:        Ocelado Linux boot splash
 License:        MIT
