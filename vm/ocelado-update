@@ -1,0 +1,108 @@
+#!/bin/sh
+# Ocelado Linux: run transactional-update with the system extensions
+# (systemd-sysext, e.g. Epic's easyanticheat_eos) unmerged from /usr.
+# With them merged transactional-update discards the new snapshot
+# (boo#1232614). Usage: ocelado-update [transactional-update options],
+# default "dup".
+#
+# When an earlier update is still waiting for a reboot (the default snapshot
+# is not the booted one) --continue is added, so the new snapshot builds on
+# that one instead of on the booted system, which would drop its changes.
+# A bare --continue means "the default snapshot" to transactional-update.
+# Pass --no-continue to build on the booted system anyway, for instance
+# after booting an older snapshot to recover from a bad update.
+if [ "$(id -u)" != 0 ]; then
+    exec sudo "$0" "$@"
+fi
+
+# take our own --no-continue out of the argument list
+no_continue=
+i=0
+n=$#
+while [ "$i" -lt "$n" ]; do
+    a="$1"; shift
+    case "$a" in
+        --no-continue) no_continue=1 ;;
+        *) set -- "$@" "$a" ;;
+    esac
+    i=$((i + 1))
+done
+[ $# -gt 0 ] || set -- dup
+
+# "pkg install" installs only what a package needs, not what it recommends:
+# on a gaming system one wine package otherwise drags in scanner, camera,
+# winbind and printing stacks. Pass --recommends to get them after all.
+case " $* " in
+    *" --recommends "*|*" --no-recommends "*) ;;
+    *)
+        i=0
+        n=$#
+        prev=
+        while [ "$i" -lt "$n" ]; do
+            a="$1"; shift
+            set -- "$@" "$a"
+            case "$prev/$a" in
+                pkg/install|pkg/in|package/install|package/in|ptf/install|ptf/in)
+                    set -- "$@" --no-recommends ;;
+            esac
+            prev="$a"
+            i=$((i + 1))
+        done ;;
+esac
+
+# transactional-update takes its options before the command, so the command
+# is the first argument that is not an option; anything after it belongs to
+# the command itself (a "run" line of its own may well contain -c). Clean-up
+# commands can go before it: the daily service runs "cleanup dup reboot".
+cmd=
+user_continue=
+for a in "$@"; do
+    case "$a" in
+        -c|--continue) user_continue=1 ;;
+        -*) ;;
+        cleanup|cleanup-snapshots|cleanup-overlays) ;;
+        *) cmd="$a"; break ;;
+    esac
+done
+
+# only commands that build a new snapshot can continue from another one
+case "$cmd" in
+    dup|up|patch|pkg|run|shell|migration|initrd|grub.cfg|bootloader|kdump) continuable=1 ;;
+    *) continuable= ;;
+esac
+[ -n "$user_continue" ] && continuable=
+
+if [ -n "$continuable" ] && [ -z "$no_continue" ]; then
+    # same way transactional-update itself reads them
+    snap_id() { sed -e 's|.*\.snapshots/\([0-9]*\)/snapshot.*|\1|' | head -n1; }
+    booted=$(findmnt --target / --raw --noheadings --output FSROOT \
+             --first-only --direction backward --types btrfs 2>/dev/null | snap_id)
+    default=$(btrfs subvolume get-default / 2>/dev/null | snap_id)
+    case "$booted$default" in
+        '' | *[!0-9]*) ;;   # not a snapshot setup, or unreadable: leave it alone
+        *)
+            if [ "$booted" != "$default" ]; then
+                echo "ocelado-update: snapshot $default is waiting for a reboot, building on it."
+                echo "                --no-continue builds on the booted system ($booted) instead."
+                set -- --continue "$@"
+            fi ;;
+    esac
+fi
+
+# a plain "dup" also adds the openSUSE games repository, once, at the end of
+# the same snapshot (see the script)
+games=/usr/libexec/ocelado/games-repo
+if [ "$cmd" = dup ] && [ -x "$games" ] && [ ! -e /etc/ocelado/games-repo.done ]; then
+    for last in "$@"; do :; done
+    [ "$last" = dup ] && set -- "$@" run "$games" --import
+fi
+
+merged=
+if findmnt -n -t overlay /usr >/dev/null 2>&1; then
+    merged=1
+    systemd-sysext unmerge
+fi
+transactional-update "$@"
+rc=$?
+[ -n "$merged" ] && systemd-sysext merge
+exit $rc
