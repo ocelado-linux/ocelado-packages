@@ -16,9 +16,9 @@ Source0:        deckifier-%{version}.tar.xz
 # on-screen keyboard on by default (handhelds have no physical keyboard)
 Source3:        kwinrc
 Requires:       deckifier-gamemode-core
-Requires:       plasma6-workspace
 # on-screen keyboard for Desktop Mode (no physical keyboard on handhelds)
 Requires:       plasma6-keyboard
+Requires:       plasma6-workspace
 Conflicts:      deckifier-session-gnome
 # owned /etc/xdg/kwinrc before (dropped by ocelado-release)
 Conflicts:      plasma6-branding-openSUSE
@@ -33,23 +33,23 @@ One-shot KDE Plasma (Wayland) session used by deckifier for Desktop Mode.
 %build
 
 %install
-cp -rv deckifier-session-kde/usr %{buildroot}/usr
-cp -rv deckifier-session-kde/etc %{buildroot}/etc
+cp -rv deckifier-session-kde/usr %{buildroot}%{_prefix}
+cp -rv deckifier-session-kde/etc %{buildroot}%{_sysconfdir}
 # Plasma on-screen keyboard enabled system-wide (users can turn it off in
 # System Settings > Keyboard > Virtual Keyboard)
-install -D -m 0644 %{SOURCE3} %{buildroot}/etc/xdg/kwinrc
+install -D -m 0644 %{SOURCE3} %{buildroot}%{_sysconfdir}/xdg/kwinrc
 
 %posttrans
 # old name of the autostart entry (kept by the immutable /etc on updates)
-rm -f /etc/xdg/autostart/steam-desktop-mode.desktop
+rm -f %{_sysconfdir}/xdg/autostart/steam-desktop-mode.desktop
 
 %files
-%dir /etc/trup
-%config(noreplace) /etc/trup/session.conf
-/usr/bin/plasma-session-oneshot
-%dir /etc/xdg
-%config /etc/xdg/kwinrc
-%dir /usr/share/wayland-sessions
-/usr/share/wayland-sessions/plasmawayland-session-oneshot.desktop
+%dir %{_sysconfdir}/trup
+%config(noreplace) %{_sysconfdir}/trup/session.conf
+%{_bindir}/plasma-session-oneshot
+%dir %{_sysconfdir}/xdg
+%config %{_sysconfdir}/xdg/kwinrc
+%dir %{_datadir}/wayland-sessions
+%{_datadir}/wayland-sessions/plasmawayland-session-oneshot.desktop
 
 %changelog

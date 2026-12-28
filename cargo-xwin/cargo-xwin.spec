@@ -12,16 +12,16 @@ Version:        0.25.0
 Release:        0
 Summary:        Cross compile Cargo projects to the Windows MSVC target
 License:        MIT
-Group:          Development/Languages/Rust
 URL:            https://github.com/rust-cross/cargo-xwin
 Source0:        cargo-xwin-%{version}.tar.gz
 Source1:        cargo-xwin-%{version}-vendor.tar.zst
 BuildRequires:  cargo >= 1.89
 BuildRequires:  cargo-packaging
+BuildRequires:  pkgconfig
 BuildRequires:  rust >= 1.89
 BuildRequires:  zstd
-BuildRequires:  pkgconfig(liblzma)
 # by name: pkgconfig(openssl) is also provided by LibreSSL
+BuildRequires:  pkgconfig(liblzma)
 BuildRequires:  libopenssl-devel
 # called at run time: clang(-cl), lld-link, llvm-ar and friends
 Requires:       clang

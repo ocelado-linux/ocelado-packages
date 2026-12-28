@@ -9,11 +9,11 @@
 # openSUSE tooling keep working unchanged.
 #
 
+# Ocelado Linux release shown in os-release (IMAGE_VERSION)
+%define ocelado_version 0.4
 Name:           ocelado-release
 Version:        1.64
 Release:        0
-# Ocelado Linux release shown in os-release (IMAGE_VERSION)
-%define ocelado_version 0.4
 Summary:        Ocelado Linux branding: name, logo, wallpaper and GRUB entry
 License:        MIT
 URL:            https://build.opensuse.org/project/show/home:Luthenis:ogc-handheld
@@ -75,53 +75,53 @@ Source42:       ocelado-kde-mimeapps.list
 Source43:       ocelado-games-repo
 Source44:       games.repo
 Source45:       games-repo.key
-# fonts and scrollbar images are taken from the openSUSE theme
-BuildRequires:  grub2-branding-openSUSE
+# /etc/ssl/cert.pem and /usr/lib/ssl/* point to the CA bundle; the brp symlink
+# check needs the target in the build root
+BuildRequires:  ca-certificates-mozilla
 # grub2-branding-openSUSE needs (grub2 or grub2-common): pick one
 BuildRequires:  grub2
+# fonts and scrollbar images are taken from the openSUSE theme
+BuildRequires:  grub2-branding-openSUSE
+# owns /usr/share/icons/hicolor/* (needed by the OBS filelist check)
+BuildRequires:  hicolor-icon-theme
 BuildRequires:  systemd-rpm-macros
 # owns the systemd unit/preset directories (filelist check)
 BuildRequires:  systemd
 BuildRequires:  udev
-%{?systemd_ordering}
-Requires:       openSUSE-release
-Requires(post): sed
-# owns /usr/share/icons/hicolor/* (needed by the OBS filelist check)
-BuildRequires:  hicolor-icon-theme
-Requires:       hicolor-icon-theme
+Requires:       ca-certificates-mozilla
+Requires:       curl
 # first-login Plasma defaults (wallpaper, launcher icon)
 Requires:       dbus-1
-# zram swap (config below, units created by the generator at boot)
-Requires:       zram-generator
-# ocelado-secureboot-enroll
-Requires:       mokutil
-Requires:       curl
+Requires:       hicolor-icon-theme
 # Ocelado uses openSUSE's kernel-default only (signed by openSUSE, works
 # with Secure Boot and Easy Anti-Cheat): remove the custom kernels
 Requires:       kernel-default
+# SDDM login screen on Wayland (KWin), Breeze theme (plasma6-desktop)
+Requires:       kwin6
+# ocelado-secureboot-enroll
+Requires:       mokutil
+Requires:       openSUSE-release
+# zram swap (config below, units created by the generator at boot)
+Requires:       zram-generator
+Requires(post): sed
+Requires(post): systemd
+Requires(posttrans): systemd
+Requires(posttrans): update-alternatives
 Obsoletes:      kernel-ogc
 Obsoletes:      kernel-ogcv2
 Obsoletes:      kernel-ogcv3
 Obsoletes:      kernel-tkgv2
 Obsoletes:      kernel-tkgv3
-# SDDM login screen on Wayland (KWin), Breeze theme (plasma6-desktop)
-Requires:       kwin6
-Requires(post): systemd
-Requires(posttrans): systemd
-Requires(posttrans): update-alternatives
 # openSUSE KDE defaults (openSUSE Plasma/lock screen theme, Kickoff favorites
 # for apps we do not ship, openSUSE IRC...): Ocelado uses plain Breeze and
 # ships its own /etc/xdg files (kcm-about-distrorc here, kwinrc in
 # deckifier-session-kde, baloofilerc in ocelado-baloo-off)
 Obsoletes:      plasma6-branding-openSUSE
-# /etc/ssl/cert.pem and /usr/lib/ssl/* point to the CA bundle; the brp symlink
-# check needs the target in the build root
-BuildRequires:  ca-certificates-mozilla
-Requires:       ca-certificates-mozilla
 BuildArch:      noarch
+%{?systemd_ordering}
 
 %description
-Sets NAME and PRETTY_NAME to "Ocelado Linux" in /usr/lib/os-release
+Sets NAME and PRETTY_NAME to "Ocelado Linux" in %{_prefix}/lib/os-release
 (shown by KDE, fastfetch, the login screen...), LOGO to the Ocelado
 logo (ocelado-logo icon) and the GRUB menu entry name, keeping the
 openSUSE Tumbleweed ID and snapshot version.
@@ -130,8 +130,8 @@ Reapplied automatically every time openSUSE-release is updated.
 %package -n ocelado-config-gamemode
 Summary:        Ocelado Linux handheld (Steam Game Mode) system configuration
 Requires:       ocelado-release = %{version}
-Conflicts:      ocelado-config-desktop
 Requires(posttrans): ocelado-release = %{version}
+Conflicts:      ocelado-config-desktop
 
 %description -n ocelado-config-gamemode
 Enables the Game Mode services: session selection and SDDM autologin of the
@@ -142,8 +142,8 @@ Steam Deck, the fan control daemon.
 Summary:        Ocelado Linux Desktop system configuration
 Requires:       ocelado-release = %{version}
 Requires:       transactional-update
-Conflicts:      ocelado-config-gamemode
 Requires(posttrans): ocelado-release = %{version}
+Conflicts:      ocelado-config-gamemode
 
 %description -n ocelado-config-desktop
 Desktop edition settings: SDDM login screen with Plasma (Wayland) by default,
@@ -161,10 +161,10 @@ Without it, Plasma uses any other installed browser.
 
 %package -n ocelado-anticheat
 Summary:        Boot entries for games with Easy Anti-Cheat Linux v2
-Requires:       ocelado-release = %{version}
 # the anti-cheat entries boot openSUSE's kernel-default (signed by the
 # openSUSE Secure Boot CA, on Epic's list) until Epic accepts the Ocelado CA
 Requires:       kernel-default
+Requires:       ocelado-release = %{version}
 Requires(posttrans): ocelado-release = %{version}
 
 %description -n ocelado-anticheat
@@ -242,11 +242,11 @@ install -D -m 0755 %{SOURCE16} %{buildroot}%{_libexecdir}/ocelado/grub-default
 # Flathub remote, added once network is up
 install -D -m 0644 %{SOURCE23} %{buildroot}%{_unitdir}/ocelado-flathub.service
 install -D -m 0644 %{SOURCE24} %{buildroot}%{_prefix}/lib/modules-load.d/ocelado-gaming.conf
-install -D -m 0644 %{SOURCE25} %{buildroot}%{_prefix}/lib/sysctl.d/90-ocelado-gaming.conf
+install -D -m 0644 %{SOURCE25} %{buildroot}%{_sysctldir}/90-ocelado-gaming.conf
 # GRUB theme (GRUB_THEME set by grub-default)
 t=%{buildroot}/boot/grub2/themes/Ocelado
 mkdir -p $t
-o=/usr/share/grub2/themes/openSUSE
+o=%{_datadir}/grub2/themes/openSUSE
 cp -a $o/slider_*.png $o/COPYING.CC-BY-SA-3.0 $t/
 cp -a $o/*.pf2 $t/ 2>/dev/null || cp -a /boot/grub2/themes/openSUSE/*.pf2 $t/
 ls $t/*.pf2
@@ -273,12 +273,12 @@ if [ "$1" -eq 1 ]; then
     touch %{_localstatedir}/lib/rpm-state/ocelado/setup
 fi
 # regenerate grub.cfg at the end of the transaction (02_ocelado_next_entry)
-mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
+mkdir -p %{_localstatedir}/lib/rpm-state/ocelado && touch %{_localstatedir}/lib/rpm-state/ocelado/grub-refresh
 # drop Pillow's PIL.pth if it is already installed (see %filetriggerin)
 rm -f %{_prefix}/lib64/python3*/site-packages/PIL.pth || :
 # refresh the hicolor icon cache, otherwise Qt/KDE may not find ocelado-logo
-if [ -x /usr/bin/gtk-update-icon-cache ]; then
-    /usr/bin/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
+if [ -x %{_bindir}/gtk-update-icon-cache ]; then
+    %{_bindir}/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
 fi
 
 %posttrans
@@ -312,8 +312,8 @@ systemctl enable ocelado-next-entry.service >/dev/null 2>&1 || :
 
 %postun
 %service_del_postun_without_restart ocelado-firstboot.service ocelado-flathub.service ocelado-eac-binary.service ocelado-eac-binary.path ocelado-next-entry.service
-if [ -x /usr/bin/gtk-update-icon-cache ]; then
-    /usr/bin/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
+if [ -x %{_bindir}/gtk-update-icon-cache ]; then
+    %{_bindir}/gtk-update-icon-cache -q -t -f %{_datadir}/icons/hicolor || :
 fi
 
 # runs when this package is installed and every time openSUSE-release is
@@ -362,14 +362,14 @@ fi
 %{_libexecdir}/ocelado/apply-branding || :
 
 %post -n ocelado-anticheat
-mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
+mkdir -p %{_localstatedir}/lib/rpm-state/ocelado && touch %{_localstatedir}/lib/rpm-state/ocelado/grub-refresh
 
 %posttrans -n ocelado-anticheat
 %{_libexecdir}/ocelado/grub-default --refresh || :
 
 %postun -n ocelado-anticheat
 if [ "$1" -eq 0 ]; then
-    mkdir -p /var/lib/rpm-state/ocelado && touch /var/lib/rpm-state/ocelado/grub-refresh
+    mkdir -p %{_localstatedir}/lib/rpm-state/ocelado && touch %{_localstatedir}/lib/rpm-state/ocelado/grub-refresh
     %{_libexecdir}/ocelado/grub-default --refresh || :
 fi
 
@@ -425,8 +425,8 @@ fi
 %{_datadir}/ocelado/secureboot
 %dir %{_prefix}/lib/modules-load.d
 %{_prefix}/lib/modules-load.d/ocelado-gaming.conf
-%dir %{_prefix}/lib/sysctl.d
-%{_prefix}/lib/sysctl.d/90-ocelado-gaming.conf
+%dir %{_sysctldir}
+%{_sysctldir}/90-ocelado-gaming.conf
 %dir %{_prefix}/lib/sddm
 %dir %{_prefix}/lib/sddm/sddm.conf.d
 %{_prefix}/lib/sddm/sddm.conf.d/20-ocelado-greeter.conf

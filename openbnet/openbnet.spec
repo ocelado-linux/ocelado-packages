@@ -15,6 +15,7 @@ Source0:        %{name}-%{version}.tar.xz
 Source1:        vendor.tar.zst
 BuildRequires:  cargo >= 1.92
 BuildRequires:  cargo-packaging
+BuildRequires:  pkgconfig
 BuildRequires:  rust >= 1.92
 BuildRequires:  zstd
 BuildRequires:  pkgconfig(gtk4)

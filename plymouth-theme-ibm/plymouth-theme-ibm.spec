@@ -13,13 +13,13 @@ License:        GPL-3.0-only
 URL:            https://github.com/adi1090x/plymouth-themes
 # pack_3/ibm of the repository above (+ its LICENSE)
 Source0:        ibm.tar.xz
-BuildArch:      noarch
+# %%regenerate_initrd_* macros
+BuildRequires:  suse-module-tools
 Requires:       plymouth
 # the theme is a Plymouth script
 Requires:       plymouth-plugin-script
 Requires(post): plymouth
-# %%regenerate_initrd_* macros
-BuildRequires:  suse-module-tools
+BuildArch:      noarch
 %{?regenerate_initrd_requires}
 
 %description

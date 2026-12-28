@@ -14,13 +14,13 @@ Source0:        ocelado-assets.tar.xz
 Source1:        ocelado.script
 # draws the images of Source0 from the logo (not used in the build)
 Source2:        make-assets.py
-BuildArch:      noarch
+BuildRequires:  suse-module-tools
 Requires:       plymouth
-Requires:       plymouth-plugin-script
 # text of the disk password prompt
 Requires:       plymouth-plugin-label
+Requires:       plymouth-plugin-script
 Requires(post): plymouth
-BuildRequires:  suse-module-tools
+BuildArch:      noarch
 %{?regenerate_initrd_requires}
 
 %description

@@ -7,42 +7,41 @@
 
 # plain "python3" flavour only: this is an application, not a library
 %define pythons python3
-
 Name:           umu-launcher
 Version:        1.4.4
 Release:        0
 Summary:        Unified launcher for Windows games on Linux, using Proton
 License:        GPL-3.0-only
-Group:          Amusements/Games/Other
 URL:            https://github.com/Open-Wine-Components/umu-launcher
 Source0:        umu-launcher-%{version}.tar.gz
 Source1:        umu-launcher-%{version}-vendor.tar.zst
 BuildRequires:  cargo >= 1.85
 BuildRequires:  make
+BuildRequires:  pkgconfig
 BuildRequires:  python-rpm-macros
 BuildRequires:  python3-build
-BuildRequires:  python3-devel >= 3.10
-BuildRequires:  python3-hatchling
-BuildRequires:  python3-installer
-BuildRequires:  rust >= 1.85
-BuildRequires:  scdoc
-BuildRequires:  zstd
 # imported in %%check
 BuildRequires:  python3-cbor2
+BuildRequires:  python3-hatchling
+BuildRequires:  python3-installer
 BuildRequires:  python3-python-xlib
 BuildRequires:  python3-pyzstd
 BuildRequires:  python3-urllib3 >= 2
 BuildRequires:  python3-xxhash
+BuildRequires:  rust >= 1.85
+BuildRequires:  zstd
+BuildRequires:  python3-devel >= 3.10
+BuildRequires:  scdoc
 Requires:       python3 >= 3.10
-Requires:       python3-python-xlib >= 0.33
-Requires:       python3-urllib3 >= 2
 # cbor2: upstream's metadata says < 6 (written before 6 existed), Tumbleweed
 # has 6.x. Tested with 6.2: unit tests pass and the signatures of the real
 # UMU-Latest and GE-Latest patches verify.
 # delta updates of Proton. Optional upstream, but required here: they are
 # small, and umu breaks when only one of cbor2 and xxhash is there
 Requires:       python3-cbor2 >= 5.4.6
+Requires:       python3-python-xlib >= 0.33
 Requires:       python3-pyzstd >= 0.16.2
+Requires:       python3-urllib3 >= 2
 Requires:       python3-xxhash >= 3.2.0
 # progress window while Proton and the runtime are downloaded
 Recommends:     zenity

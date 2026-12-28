@@ -47,9 +47,9 @@ Desktop Minimal.
 %package -n ocelado-agama-branding
 Summary:        Ocelado Linux appearance for the Agama installer
 Requires:       agama-web-ui
+Conflicts:      agama-branding
 # a medium carries one brand appearance (doc/theming_packaging.md)
 Provides:       agama-branding
-Conflicts:      agama-branding
 
 %description -n ocelado-agama-branding
 Ocelado Linux colors and logo for the Agama web installer.

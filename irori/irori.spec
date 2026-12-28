@@ -11,7 +11,6 @@
 #
 
 %{!?_metainfodir:%global _metainfodir %{_datadir}/metainfo}
-
 Name:           irori
 Version:        1.6.8
 Release:        0
@@ -20,17 +19,14 @@ License:        GPL-3.0-or-later
 URL:            https://irori.app
 Source0:        irori-%{version}.tar.gz
 Source1:        irori-%{version}-vendor.tar.zst
-
-ExclusiveArch:  x86_64 aarch64
-
+BuildRequires:  /usr/bin/appstreamcli
 BuildRequires:  cargo >= 1.95
-BuildRequires:  rust >= 1.95
 BuildRequires:  desktop-file-utils
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
-BuildRequires:  pkg-config
+BuildRequires:  pkgconfig
+BuildRequires:  rust >= 1.95
 BuildRequires:  zstd
-BuildRequires:  /usr/bin/appstreamcli
 BuildRequires:  pkgconfig(fontconfig)
 BuildRequires:  pkgconfig(freetype2)
 BuildRequires:  pkgconfig(gtk+-3.0)
@@ -40,12 +36,10 @@ BuildRequires:  pkgconfig(webkit2gtk-4.1)
 BuildRequires:  pkgconfig(xcb)
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  pkgconfig(xkbcommon-x11)
-
 # dlopened or icon-theme dependencies that ELF scanning does not catch
 Requires:       hicolor-icon-theme
-Requires:       libwayland-client.so.0()(64bit)
 Requires:       libvulkan.so.1()(64bit)
-
+Requires:       libwayland-client.so.0()(64bit)
 # WebKitGTK stays optional: Irori falls back to the system browser when
 # irori-sign-in is missing. aria2 powers opt-in BitTorrent downloads.
 Recommends:     %{name}-sign-in = %{version}-%{release}
@@ -55,6 +49,7 @@ Suggests:       gamemode
 Suggests:       mangohud
 Suggests:       umu-launcher
 Suggests:       wine
+ExclusiveArch:  x86_64 aarch64
 
 %description
 Irori is a native, GPU-rendered game launcher written in Rust (GPUI). It

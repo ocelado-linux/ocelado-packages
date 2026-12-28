@@ -8,7 +8,6 @@
 #
 
 %define devconf 50-steam_deck.yaml
-
 Name:           ocelado-irori-input
 Version:        1.0
 Release:        0
@@ -18,9 +17,9 @@ URL:            https://github.com/ocelado-linux/ocelado-packages
 # the config is made from the one in this package, so OBS rebuilds it
 # whenever Tumbleweed updates InputPlumber
 BuildRequires:  inputplumber
-Requires:       inputplumber
 # InputPlumber hides the physical controller with setfacl
 Requires:       acl
+Requires:       inputplumber
 Requires(post): inputplumber
 Requires(post): systemd
 BuildArch:      noarch

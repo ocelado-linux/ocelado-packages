@@ -10,11 +10,10 @@
 #  - SDDM instead of LightDM for Game Mode / Desktop Mode switching
 #
 
-%define TRUP_SOURCE /etc/trup/source.conf
+%define TRUP_SOURCE %{_sysconfdir}/trup/source.conf
 %define TRUP_NAME   ogc-handheld
 %define BRANCH      stable
 %define REPO        home:Luthenis:ogc-handheld
-
 Name:           deckifier
 Version:        0
 Release:        0
@@ -68,7 +67,7 @@ Conflicts:      jupiter-hw-support
 
 %description steamos-helpers
 Root helpers that the Steam client calls by fixed path
-(/usr/bin/steamos-polkit-helpers/*): system update, update branch,
+(%{_bindir}/steamos-polkit-helpers/*): system update, update branch,
 timezone, hostname, reboot, power off and display manager restart,
 allowed through polkit for the active local session.
 
@@ -94,38 +93,38 @@ removing this package.
 %build
 
 %install
-cp -rv deckifier/usr %{buildroot}/usr
-cp -rv deckifier/etc %{buildroot}/etc
+cp -rv deckifier/usr %{buildroot}%{_prefix}
+cp -rv deckifier/etc %{buildroot}%{_sysconfdir}
 cp -rv deckifier-steamos-helpers/usr %{buildroot}/
 cp -rv deckifier-session-irori/usr %{buildroot}/
-mkdir -p %{buildroot}/etc/sddm.conf.d
+mkdir -p %{buildroot}%{_sysconfdir}/sddm.conf.d
 # power button in Game Mode: steamos-powerbuttond started with the session
-install -D -m 0644 %{SOURCE1} %{buildroot}/usr/lib/systemd/user/gamescope-session-plus@.service.d/50-ogc-powerbuttond.conf
-install -D -m 0644 %{SOURCE2} %{buildroot}/usr/lib/systemd/user/steamos-powerbuttond.service.d/50-ogc-gamescope.conf
-install -D -m 0644 %{SOURCE3} %{buildroot}/usr/lib/systemd/user/gamescope-session-plus@.service.d/40-ocelado-wait-network.conf
+install -D -m 0644 %{SOURCE1} %{buildroot}%{_prefix}/lib/systemd/user/gamescope-session-plus@.service.d/50-ogc-powerbuttond.conf
+install -D -m 0644 %{SOURCE2} %{buildroot}%{_prefix}/lib/systemd/user/steamos-powerbuttond.service.d/50-ogc-gamescope.conf
+install -D -m 0644 %{SOURCE3} %{buildroot}%{_prefix}/lib/systemd/user/gamescope-session-plus@.service.d/40-ocelado-wait-network.conf
 # steam-browser registered Steam as the default web browser (http/https),
 # so it showed up as "steam-browser" in the Plasma favorites: drop it
-rm -f %{buildroot}/usr/share/applications/steam-browser.desktop
+rm -f %{buildroot}%{_datadir}/applications/steam-browser.desktop
 # fix /bin/env RPM dependencies
-%{__sed} -i '1s|^#!/usr/bin/env xdg-open|#!/usr/bin/xdg-open|' %{buildroot}/usr/share/applications/*.desktop
+sed -i '1s|^#!/usr/bin/env xdg-open|#!/usr/bin/xdg-open|' %{buildroot}%{_datadir}/applications/*.desktop
 # trup repository and branch
-%{__sed} -i "s/^NAME=.*/NAME=%{TRUP_NAME}/" %{buildroot}%{TRUP_SOURCE}
-%{__sed} -i "s/^REPO=.*/REPO=%{REPO}/" %{buildroot}%{TRUP_SOURCE}
-%{__sed} -i "s/^BRANCH=.*/BRANCH=%{BRANCH}/" %{buildroot}%{TRUP_SOURCE}
-%{__sed} -i "s/^OLD_REPO=.*/OLD_REPO=%{REPO}/" %{buildroot}%{TRUP_SOURCE}
-%{__sed} -i "s/^OLD_BRANCH=.*/OLD_BRANCH=%{BRANCH}/" %{buildroot}%{TRUP_SOURCE}
+sed -i "s/^NAME=.*/NAME=%{TRUP_NAME}/" %{buildroot}%{TRUP_SOURCE}
+sed -i "s/^REPO=.*/REPO=%{REPO}/" %{buildroot}%{TRUP_SOURCE}
+sed -i "s/^BRANCH=.*/BRANCH=%{BRANCH}/" %{buildroot}%{TRUP_SOURCE}
+sed -i "s/^OLD_REPO=.*/OLD_REPO=%{REPO}/" %{buildroot}%{TRUP_SOURCE}
+sed -i "s/^OLD_BRANCH=.*/OLD_BRANCH=%{BRANCH}/" %{buildroot}%{TRUP_SOURCE}
 
 # Steam starts in the background in Desktop Mode, like SteamOS
-install -D -m 0644 %{SOURCE4} %{buildroot}/etc/xdg/autostart/ocelado-steam-autostart.desktop
-install -D -m 0755 %{SOURCE5} %{buildroot}/usr/bin/steam-desktop-autostart
+install -D -m 0644 %{SOURCE4} %{buildroot}%{_sysconfdir}/xdg/autostart/ocelado-steam-autostart.desktop
+install -D -m 0755 %{SOURCE5} %{buildroot}%{_bindir}/steam-desktop-autostart
 
 # Steam shortcut on the desktop (no extest needed: Plasma 6 handles Steam
 # Input emulation on Wayland by itself)
-mkdir -p %{buildroot}/etc/skel/Desktop
+mkdir -p %{buildroot}%{_sysconfdir}/skel/Desktop
 # Steam autostart in Desktop Mode is system-wide now (deckifier-session-kde,
 # /etc/xdg/autostart/steam-desktop-mode.desktop): drop the per-user link
-rm -rf %{buildroot}/etc/skel/.config
-ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam.desktop
+rm -rf %{buildroot}%{_sysconfdir}/skel/.config
+ln -sf %{_datadir}/applications/steam.desktop %{buildroot}%{_sysconfdir}/skel/Desktop/steam.desktop
 
 %post -n deckifier-gamemode-core
 %systemd_post bluetooth-workaround.service
@@ -141,77 +140,77 @@ ln -sf /usr/share/applications/steam.desktop %{buildroot}/etc/skel/Desktop/steam
 
 %files -n deckifier-gamemode-core
 %license LICENSE
-%dir /etc/dconf
-%config(noreplace) /etc/dconf/*
-%config(noreplace) /etc/xdg/gtk-3.0
-%dir /etc/ogc-handheld
-%config(noreplace) /etc/ogc-handheld/boot-session.conf
-%ghost %config(noreplace) /etc/ogc-handheld/game-mode.conf
-%dir /etc/sddm.conf.d
-%ghost %config(noreplace) /etc/sddm.conf.d/zz-steamos-autologin.conf
-%dir /etc/skel/Desktop
-/etc/skel/Desktop/org.valve.gamescope.desktop
-%dir /usr/lib/systemd/journald.conf.d
-/usr/lib/systemd/journald.conf.d/*
-/usr/lib/systemd/system/bluetooth-workaround.service
-/usr/lib/systemd/system/steamos-startup.service
-/usr/lib/udev/rules.d/30-steamdeck.rules
-/usr/lib/udev/rules.d/31-handheld-backlight.rules
-/usr/share/polkit-1/rules.d/40-system-tweaks.rules
-/usr/share/polkit-1/rules.d/50-network-management.rules
-/usr/share/polkit-1/actions/org.ogchandheld.session-select.policy
-/usr/share/applications/org.valve.gamescope.desktop
-/usr/share/icons/valve
-/usr/share/color
-/usr/bin/ocelado-gamemode
-/usr/bin/steamos-session-select
-/usr/bin/steamos-startup-gamescope
-%dir /usr/bin/steamos-polkit-helpers
-/usr/bin/steamos-polkit-helpers/steamos-set-autologin
+%dir %{_sysconfdir}/dconf
+%config(noreplace) %{_sysconfdir}/dconf/*
+%config(noreplace) %{_sysconfdir}/xdg/gtk-3.0
+%dir %{_sysconfdir}/ogc-handheld
+%config(noreplace) %{_sysconfdir}/ogc-handheld/boot-session.conf
+%ghost %config(noreplace) %{_sysconfdir}/ogc-handheld/game-mode.conf
+%dir %{_sysconfdir}/sddm.conf.d
+%ghost %config(noreplace) %{_sysconfdir}/sddm.conf.d/zz-steamos-autologin.conf
+%dir %{_sysconfdir}/skel/Desktop
+%{_sysconfdir}/skel/Desktop/org.valve.gamescope.desktop
+%dir %{_prefix}/lib/systemd/journald.conf.d
+%{_prefix}/lib/systemd/journald.conf.d/*
+%{_unitdir}/bluetooth-workaround.service
+%{_unitdir}/steamos-startup.service
+%{_udevrulesdir}/30-steamdeck.rules
+%{_udevrulesdir}/31-handheld-backlight.rules
+%{_datadir}/polkit-1/rules.d/40-system-tweaks.rules
+%{_datadir}/polkit-1/rules.d/50-network-management.rules
+%{_datadir}/polkit-1/actions/org.ogchandheld.session-select.policy
+%{_datadir}/applications/org.valve.gamescope.desktop
+%{_datadir}/icons/valve
+%{_datadir}/color
+%{_bindir}/ocelado-gamemode
+%{_bindir}/steamos-session-select
+%{_bindir}/steamos-startup-gamescope
+%dir %{_bindir}/steamos-polkit-helpers
+%{_bindir}/steamos-polkit-helpers/steamos-set-autologin
 
 %files
 %license LICENSE
-%dir /etc/bluetooth
-%config(noreplace) /etc/bluetooth/*
-%dir /etc/trup
+%dir %{_sysconfdir}/bluetooth
+%config(noreplace) %{_sysconfdir}/bluetooth/*
+%dir %{_sysconfdir}/trup
 %config(noreplace) %{TRUP_SOURCE}
-%config(noreplace) /etc/sudoers.d/*
-%dir /etc/xdg/autostart
-%config /etc/xdg/autostart/ocelado-steam-autostart.desktop
-/etc/skel/Desktop/steam.desktop
-%dir /usr/lib/systemd/logind.conf.d
-/usr/lib/systemd/logind.conf.d/power_off.conf
-/usr/lib/systemd/system/factory-reset.service
-%dir /usr/lib/systemd/user/gamescope-session-plus@.service.d
-/usr/lib/systemd/user/gamescope-session-plus@.service.d/*
-%dir /usr/lib/systemd/user/steamos-powerbuttond.service.d
-/usr/lib/systemd/user/steamos-powerbuttond.service.d/*
-/usr/share/polkit-1/rules.d/41-steamvr.rules
-/usr/bin/factory-reset
-/usr/bin/steam-desktop-autostart
-/usr/bin/steam-vr-launcher
-/usr/bin/steamos-factory-reset-config
-/usr/bin/steamos-select-branch
-/usr/bin/steamos-update
-/usr/bin/trup
-/usr/bin/steamos-polkit-helpers/steamos-factory-reset
+%config(noreplace) %{_sysconfdir}/sudoers.d/*
+%dir %{_sysconfdir}/xdg/autostart
+%config %{_sysconfdir}/xdg/autostart/ocelado-steam-autostart.desktop
+%{_sysconfdir}/skel/Desktop/steam.desktop
+%dir %{_prefix}/lib/systemd/logind.conf.d
+%{_prefix}/lib/systemd/logind.conf.d/power_off.conf
+%{_unitdir}/factory-reset.service
+%dir %{_prefix}/lib/systemd/user/gamescope-session-plus@.service.d
+%{_prefix}/lib/systemd/user/gamescope-session-plus@.service.d/*
+%dir %{_prefix}/lib/systemd/user/steamos-powerbuttond.service.d
+%{_prefix}/lib/systemd/user/steamos-powerbuttond.service.d/*
+%{_datadir}/polkit-1/rules.d/41-steamvr.rules
+%{_bindir}/factory-reset
+%{_bindir}/steam-desktop-autostart
+%{_bindir}/steam-vr-launcher
+%{_bindir}/steamos-factory-reset-config
+%{_bindir}/steamos-select-branch
+%{_bindir}/steamos-update
+%{_bindir}/trup
+%{_bindir}/steamos-polkit-helpers/steamos-factory-reset
 
 %files -n deckifier-session-irori
 %license LICENSE
-/usr/bin/ocelado-irori-session
-%dir /usr/libexec/ocelado
-/usr/libexec/ocelado/irori-client
-%dir /usr/share/wayland-sessions
-/usr/share/wayland-sessions/ocelado-irori-session.desktop
+%{_bindir}/ocelado-irori-session
+%dir %{_libexecdir}/ocelado
+%{_libexecdir}/ocelado/irori-client
+%dir %{_datadir}/wayland-sessions
+%{_datadir}/wayland-sessions/ocelado-irori-session.desktop
 
 %files steamos-helpers
-/usr/bin/steamos-polkit-helpers/steamos-update
-/usr/bin/steamos-polkit-helpers/steamos-select-branch
-/usr/bin/steamos-polkit-helpers/steamos-set-timezone
-/usr/bin/steamos-polkit-helpers/steamos-set-hostname
-/usr/bin/steamos-polkit-helpers/steamos-reboot-now
-/usr/bin/steamos-polkit-helpers/steamos-poweroff-now
-/usr/bin/steamos-polkit-helpers/steamos-restart-sddm
-/usr/share/polkit-1/actions/org.ogchandheld.steamos-helpers.policy
+%{_bindir}/steamos-polkit-helpers/steamos-update
+%{_bindir}/steamos-polkit-helpers/steamos-select-branch
+%{_bindir}/steamos-polkit-helpers/steamos-set-timezone
+%{_bindir}/steamos-polkit-helpers/steamos-set-hostname
+%{_bindir}/steamos-polkit-helpers/steamos-reboot-now
+%{_bindir}/steamos-polkit-helpers/steamos-poweroff-now
+%{_bindir}/steamos-polkit-helpers/steamos-restart-sddm
+%{_datadir}/polkit-1/actions/org.ogchandheld.steamos-helpers.policy
 
 %changelog

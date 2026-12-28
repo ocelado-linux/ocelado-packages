@@ -12,7 +12,6 @@ Version:        20261227
 Release:        0
 Summary:        Patterns for the ogc-handheld gaming image
 License:        MIT
-Group:          Metapackages
 URL:            http://en.opensuse.org/Patterns
 ExclusiveArch:  x86_64
 
@@ -23,7 +22,6 @@ ogc-handheld image (SteamOS-like openSUSE with the OGC kernel).
 ################################################################
 %package base-core
 Summary:        Ocelado Linux core system
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_base_core
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -245,7 +243,6 @@ updates, snapshots), networking, audio, firmware and the SDDM login screen.
 ################################################################
 %package base
 Summary:        ogc-handheld base system
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_base
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -338,7 +335,6 @@ kernel, Steam and gaming tools. Game Mode lives in ogc_handheld_gamemode.
 ################################################################
 %package kde-core
 Summary:        Ocelado Linux minimal KDE Plasma desktop
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_kde_core
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -391,7 +387,6 @@ audio and Bluetooth applets, Konsole and Dolphin.
 ################################################################
 %package kde
 Summary:        ogc-handheld KDE Plasma desktop
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_kde
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -476,7 +471,6 @@ KDE Plasma desktop (Wayland) for Ocelado Linux.
 ################################################################
 %package gamemode-core
 Summary:        Ocelado Linux Game Mode, common part
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_gamemode_core
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -505,7 +499,6 @@ What Game Mode needs on Ocelado Linux handhelds, whether it runs Steam
 ################################################################
 %package gamemode
 Summary:        Ocelado Linux Steam Game Mode (SteamOS-like)
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_gamemode
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -535,7 +528,6 @@ session, Game Mode / Desktop Mode switching and Steam integration.
 ################################################################
 %package gamemode-irori
 Summary:        Ocelado Linux Game Mode with Irori instead of Steam
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_gamemode_irori
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -550,7 +542,6 @@ session. The Steam client stays available for Steam games.
 ################################################################
 %package desktop
 Summary:        Ocelado Linux Desktop (KDE Plasma)
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_desktop
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -573,7 +564,6 @@ Game Mode session.
 ################################################################
 %package desktop-minimal
 Summary:        Ocelado Linux Desktop Minimal (bare KDE Plasma)
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_desktop_minimal
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -594,7 +584,6 @@ Flatpak, for users who want to build their own setup.
 ################################################################
 %package deck
 Summary:        ogc-handheld Valve Steam Deck hardware support
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_deck
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
@@ -624,7 +613,6 @@ Hardware support for the Valve Steam Deck (LCD "Jupiter" and OLED "Galileo").
 ################################################################
 %package aokzoe
 Summary:        ogc-handheld AOKZOE / OneXPlayer hardware support
-Group:          Metapackages
 Provides:       pattern() = ogc_handheld_aokzoe
 Provides:       pattern-category() = ogc-handheld
 Provides:       pattern-icon() = pattern-kubic
