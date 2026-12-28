@@ -9,7 +9,10 @@ shot() { mkdir -p /etc/plymouth; printf '[Daemon]\nTheme=%s\nShowDelay=0\n' $1 >
  plymouthd --mode=$3 --no-daemon --tty=/dev/tty8 --debug --debug-file=/tmp/dbg-$4 --kernel-command-line="quiet splash plymouth.ignore-serial-consoles plymouth.ignore-udev" >/tmp/pd-$4 2>&1 &
  sleep 1; timeout 5 plymouth show-splash; }
 end() { pkill plymouthd; sleep .5; kill $X; sleep 1; }
-shot ocelado 1920x1080 boot a; sleep 1; cap a1; sleep 4; cap a2; (timeout 8 plymouth ask-for-password --prompt="Passphrase" >/dev/null &); sleep 1; xdotool type abcd; sleep .5; cap a3; end
-shot ocelado-line 1920x1080 boot b; sleep 5; cap b1; end
-shot ocelado 1920x1080 shutdown c; sleep .3; cap b2; sleep 2; cap c1; end
-grep -hiE "parse|error|script" /tmp/dbg-a /tmp/pd-a | cut -c1-160 | head; ls -la *.png
+
+shot ocelado 1920x1080 boot a; for n in 1 2 3; do sleep 3; cap a$n; done; end
+grep -vE "ply_key_file|key-file|keymap" /tmp/dbg-a | cut -c1-170 | grep -iE "delay|splash|script|theme|device|display|tty|renderer" | head -60
+cp -r /usr/share/plymouth/themes/spinner /tmp/x; shot spinner 1920x1080 boot s; sleep 5; cap b1; end
+shot ocelado-line 1920x1080 boot b; plymouth change-mode --system-upgrade; sleep 5; cap b2; end
+shot ocelado 1920x1080 shutdown c; sleep 5; cap c1; end
+ls -la *.png
