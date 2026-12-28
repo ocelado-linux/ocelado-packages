@@ -1,4 +1,4 @@
-name: tmp plymouth test
+name: tmp spec-cleaner
 on: {push: {branches: [tmp-growser-inspect]}}
 permissions: {contents: read}
 jobs:
@@ -9,9 +9,5 @@ jobs:
       - uses: actions/checkout@v4
       - shell: bash {0}
         run: |
-          rm -f u/*.png
-          docker run --rm --privileged -v "$PWD/u":/w debian:bookworm timeout 300 bash /w/d.sh 2>&1
-          docker run --rm opensuse/tumbleweed bash -c 'zypper -n -q ar -G https://download.opensuse.org/repositories/home:/Luthenis:/ogc-handheld/openSUSE_Tumbleweed oc; zypper -n -q --gpg-auto-import-keys ref; zypper -n se -s plymouth-theme-ocelado patterns-ogc-handheld-base-core; zypper -n se -s -x plymouth' 2>&1 | grep package; echo THEEND
-          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1; sudo chown -R $USER u; cd u
-          montage a1.png a2.png a3.png b1.png b2.png c1.png -resize x500 -tile 3x -geometry +6+6 -background '#444' sheet.jpg
-          echo "$(base64 -w0 sheet.jpg | fold -w 60000 | sed 's/^/SHEET /')"
+          docker run --rm -v "$PWD/sc":/w opensuse/tumbleweed bash /w/c.sh 2>&1; echo THEEND
+          sudo chown -R $USER sc; tar -C sc/out -cJf - . | base64 -w0 | fold -w 60000 | sed 's/^/OUTTAR /'; echo
