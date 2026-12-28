@@ -1,0 +1,65 @@
+#!/usr/bin/python3 -I
+# Ocelado Linux: list the certificates that verified this boot, as recorded
+# in the TPM event log (EV_EFI_VARIABLE_AUTHORITY events, PCR 7). These are
+# the "boot keys" Easy Anti-Cheat Linux v2 compares with its list.
+# Output: one line per certificate, "<subject>" (deduplicated, log order).
+import struct, subprocess, sys
+
+LOG = "/sys/kernel/security/tpm0/binary_bios_measurements"
+EV_NO_ACTION = 0x3
+EV_EFI_VARIABLE_AUTHORITY = 0x800000E0
+
+def certs_in(data):
+    # EFI_SIGNATURE_DATA (owner GUID + DER) or plain DER: find the X.509
+    # SEQUENCE and take its full length
+    for i in range(0, min(len(data), 64)):
+        if data[i] == 0x30 and i + 4 <= len(data) and data[i + 1] == 0x82:
+            n = struct.unpack(">H", data[i + 2:i + 4])[0] + 4
+            if i + n <= len(data):
+                yield data[i:i + n]
+                return
+
+def subject(der):
+    r = subprocess.run(["openssl", "x509", "-inform", "DER", "-noout", "-subject",
+                        "-nameopt", "oneline"], input=der, capture_output=True)
+    return r.stdout.decode().strip().removeprefix("subject=").strip() or "(unreadable certificate)"
+
+def main():
+    try:
+        buf = open(LOG, "rb").read()
+    except OSError as e:
+        sys.exit(f"cannot read the TPM event log: {e}")
+    # first event: TCG_PCClientPCREvent (SHA1 format) with the Spec ID event
+    pcr, etype, _digest, size = struct.unpack_from("<II20sI", buf, 0)
+    spec = buf[32:32 + size]
+    off = 32 + size
+    if not spec.startswith(b"Spec ID Event03"):
+        sys.exit("TPM event log is not in the crypto-agile format")
+    nalg = struct.unpack_from("<I", spec, 24)[0]
+    sizes = {}
+    for i in range(nalg):
+        alg, dsz = struct.unpack_from("<HH", spec, 28 + 4 * i)
+        sizes[alg] = dsz
+    seen = []
+    while off + 12 <= len(buf):
+        pcr, etype, count = struct.unpack_from("<III", buf, off)
+        off += 12
+        for _ in range(count):
+            alg = struct.unpack_from("<H", buf, off)[0]
+            off += 2 + sizes[alg]
+        size = struct.unpack_from("<I", buf, off)[0]
+        off += 4
+        ev = buf[off:off + size]
+        off += size
+        if etype != EV_EFI_VARIABLE_AUTHORITY or len(ev) < 32:
+            continue
+        namelen, datalen = struct.unpack_from("<QQ", ev, 16)
+        data = ev[32 + 2 * namelen:32 + 2 * namelen + datalen]
+        for der in certs_in(data):
+            s = subject(der)
+            if s not in seen:
+                seen.append(s)
+    for s in seen:
+        print(s)
+
+main()

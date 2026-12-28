@@ -1,0 +1,32 @@
+#!/bin/bash
+# Ocelado Linux: add the openSUSE "games" repository, once.
+#
+# Not a plain file in the package: "zypper dup" refuses to run while an
+# enabled repository has a key the system does not trust, so the repository
+# may only appear once its key is in the RPM database.
+#
+#   ocelado-games-repo            add it if the key is already trusted
+#                                 (first boot: the installer brings the key)
+#   ocelado-games-repo --import   trust the key first; needs a writable /usr
+#                                 (ocelado-update runs it in the new snapshot)
+#
+# The stamp keeps it from coming back when the user removes the repository.
+# Always exits 0: it must never spoil an update.
+stamp=/etc/ocelado/games-repo.done
+repo=/etc/zypp/repos.d/games.repo
+src=/usr/share/ocelado/games-repo
+keyid=c862b42c
+
+[ -e "$stamp" ] && exit 0
+trusted() { rpm -qa 'gpg-pubkey*' 2>/dev/null | grep -qi "$keyid"; }
+
+if ! grep -qs 'repositories/games/' /etc/zypp/repos.d/*.repo; then
+    if [ "${1:-}" = --import ] && ! trusted; then
+        rpm --import "$src/games-repo.key"
+    fi
+    trusted || exit 0
+    install -D -m 0644 "$src/games.repo" "$repo" || exit 0
+    echo "Ocelado: openSUSE games repository added."
+fi
+mkdir -p "${stamp%/*}" && touch "$stamp"
+exit 0

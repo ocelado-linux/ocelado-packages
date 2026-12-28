@@ -1,0 +1,11 @@
+[games]
+name=openSUSE Games
+enabled=1
+autorefresh=1
+# lower than the openSUSE repositories (99): what Tumbleweed also has keeps
+# coming from Tumbleweed
+priority=100
+baseurl=https://download.opensuse.org/repositories/games/openSUSE_Tumbleweed/
+type=rpm-md
+gpgcheck=1
+gpgkey=https://download.opensuse.org/repositories/games/openSUSE_Tumbleweed/repodata/repomd.xml.key

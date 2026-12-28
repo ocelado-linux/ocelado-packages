@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the Easy Anti-Cheat system extension
+
+[Path]
+PathChanged=/var/lib/extensions/easyanticheat_eos.raw
+Unit=ocelado-eac-binary.service
+
+[Install]
+WantedBy=paths.target

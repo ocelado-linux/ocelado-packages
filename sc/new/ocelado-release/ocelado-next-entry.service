@@ -1,0 +1,11 @@
+[Unit]
+Description=Ocelado Linux: clear the one-time boot entry
+ConditionPathExists=/boot/writable/grubenv
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/bin/timeout 20 /usr/bin/grub2-editenv /boot/writable/grubenv unset next_entry
+
+[Install]
+WantedBy=multi-user.target

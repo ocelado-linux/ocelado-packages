@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ocelado Linux: one-time boot entry ("ocelado-eac boot").
+# 00_header handles next_entry before 01_suse_ro_root loads
+# /boot/writable/grubenv (the only grubenv Linux can write on a read-only
+# root), so a next_entry stored there was ignored. Honour it here. GRUB
+# cannot write btrfs, so Linux clears it at boot
+# (ocelado-next-entry.service).
+cat <<'GRUB'
+if [ "${next_entry}" ] ; then
+  set default="${next_entry}"
+  set boot_once=true
+fi
+GRUB

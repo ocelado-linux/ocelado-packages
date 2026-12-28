@@ -1,0 +1,7 @@
+[Unit]
+# the script itself only acts on an AOKZOE A1X (DMI check)
+Description=AOKZOE A1X: route joystick-ring LED control to the right MCU
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/ocelado/oxp-rgb-fix

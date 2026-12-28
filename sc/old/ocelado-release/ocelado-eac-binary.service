@@ -1,0 +1,16 @@
+[Unit]
+Description=Copy the Easy Anti-Cheat service binary to /usr/local
+Documentation=https://github.com/ocelado-linux/ocelado-packages
+# Epic's easyanticheat_eos system extension ships /usr/local/bin/
+# easyanticheat_eos, but /usr/local is its own btrfs subvolume on Ocelado and
+# hides the copy merged over /usr. Put the binary in the real /usr/local.
+ConditionPathExists=/var/lib/extensions/easyanticheat_eos.raw
+After=systemd-sysext.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'install -d /usr/local/bin && rm -f /usr/local/bin/easyanticheat_eos.new && /usr/bin/systemd-dissect --copy-from /var/lib/extensions/easyanticheat_eos.raw /usr/local/bin/easyanticheat_eos /usr/local/bin/easyanticheat_eos.new && chmod 0755 /usr/local/bin/easyanticheat_eos.new && mv -f /usr/local/bin/easyanticheat_eos.new /usr/local/bin/easyanticheat_eos'
+ExecStartPost=-/usr/bin/systemctl reset-failed easyanticheat_eos.service
+
+[Install]
+WantedBy=multi-user.target

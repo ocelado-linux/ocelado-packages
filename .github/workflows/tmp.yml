@@ -10,4 +10,3 @@ jobs:
       - shell: bash {0}
         run: |
           docker run --rm -v "$PWD/sc":/w opensuse/tumbleweed bash /w/c.sh 2>&1; echo THEEND
-          sudo chown -R $USER sc; tar -C sc/out -cJf - . | base64 -w0 | fold -w 60000 | sed 's/^/OUTTAR /'; echo

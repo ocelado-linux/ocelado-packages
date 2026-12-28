@@ -1,0 +1,254 @@
+#!/bin/bash
+# Ocelado Linux: Easy Anti-Cheat Linux v2 helper.
+#   ocelado-eac status   check every EAC v2 requirement (default)
+#   ocelado-eac install  set everything up (entries, MOK keys, EAC service,
+#                        firmware checklist); run again until status is OK
+#       options: --yes (no questions, never restarts; for GUIs)
+#                --mok-password-stdin (MokManager password from stdin)
+#                --force (Steam Deck with modded firmware only)
+#       exit: 0 all set, 3 restart and/or firmware changes pending, 1 error
+#   ocelado-eac boot     restart once into "Ocelado Linux (anti-cheat)"
+set -uo pipefail
+ca_der=/usr/share/ocelado/secureboot/ocelado-secureboot-ca.der
+entry=ocelado-anticheat-simple
+grubenv=/boot/writable/grubenv
+eac_url=https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup
+
+ok=0; bad=0
+if [ -t 1 ]; then G=$'\e[32m' R=$'\e[31m' N=$'\e[0m'; else G='' R='' N=''; fi
+pass() { printf '  %sOK%s    %s\n' "$G" "$N" "$*"; ok=$((ok+1)); }
+fail() { printf '  %sNO%s    %s\n' "$R" "$N" "$*"; bad=$((bad+1)); }
+note() { printf '        %s\n' "$*"; }
+need_root() { [ "$(id -u)" = 0 ] || exec sudo "$0" "$@"; }
+cmdline=$(cat /proc/cmdline)
+has_arg() { [[ " $cmdline " == *" $1 "* ]]; }
+
+status() {
+    echo "Firmware"
+    [ -d /sys/firmware/efi ] && pass "UEFI boot" || fail "not booted in UEFI mode"
+    if grep -qi 'enabled' <<<"$(mokutil --sb-state 2>/dev/null)"; then pass "Secure Boot enabled"
+    else fail "Secure Boot disabled"; note "enable it in the firmware settings (UEFI Firmware Settings in the boot menu)"; fi
+    if [ -e /dev/tpmrm0 ] && [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ]; then pass "TPM 2.0"
+    else fail "no TPM 2.0"; note "enable fTPM (AMD) or PTT (Intel) in the firmware settings"; fi
+    if [ -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then pass "measured boot (TPM event log)"
+    else fail "no TPM event log (measured boot)"; fi
+    if [ -e /sys/firmware/acpi/tables/IVRS ] || [ -e /sys/firmware/acpi/tables/DMAR ]; then pass "IOMMU available in firmware"
+    else fail "IOMMU off in firmware"; note "enable IOMMU / AMD-Vi / VT-d in the firmware settings"; fi
+
+    echo "Keys"
+    # the anti-cheat entries boot kernel-default (openSUSE key) until Epic
+    # lists the Ocelado CA, and EAC refuses MOK keys it does not know
+    if [ -f "$ca_der" ] && grep -q 'already enrolled' <<<"$(mokutil --test-key "$ca_der" 2>&1)"; then
+        fail "Ocelado Linux Secure Boot CA enrolled: EAC does not accept it yet"
+        note "for EAC: sudo mokutil --delete $ca_der (Ocelado kernels then need Secure Boot off)"
+    else pass "no Ocelado CA in MOK (not accepted by EAC yet)"; fi
+    local others
+    others=$(mokutil --list-enrolled 2>/dev/null | sed -n 's/^ *Subject: //p' | grep -v 'Ocelado Linux Secure Boot CA\|openSUSE Secure Boot CA' || true)
+    if [ -z "$others" ]; then pass "no other MOK keys"
+    else fail "other MOK keys enrolled (EAC accepts only well-known keys):"; while read -r l; do note "$l"; done <<<"$others"
+         note "remove them with: sudo mokutil --delete <cert>"; fi
+
+    echo "Boot keys in the TPM event log (what EAC compares with its list)"
+    if [ "$(id -u)" != 0 ]; then
+        note "not checked: run 'sudo ocelado-eac status' to read the TPM event log"
+        unchecked=1
+    elif ! keys=$(/usr/libexec/ocelado/eac-eventlog 2>&1); then
+        fail "cannot read the TPM event log: $keys"
+    elif [ -z "$keys" ]; then
+        fail "no boot keys recorded (Secure Boot off?)"
+    else
+        while read -r k; do
+            case "$k" in
+                *"Microsoft Corporation"*|*"openSUSE Secure Boot CA"*|*"Ocelado Linux Secure Boot CA"*) pass "$k" ;;
+                *) fail "$k"; note "not a distribution key: EAC will refuse this boot" ;;
+            esac
+        done <<<"$keys"
+    fi
+
+    echo "Running kernel ($(uname -r))"
+    case "$(uname -r)" in *-default) pass "openSUSE kernel-default (openSUSE Secure Boot CA)" ;; *) fail "not kernel-default: the anti-cheat entries boot it"; note "run: ocelado-eac boot" ;; esac
+    if has_arg lockdown=integrity && has_arg iommu.passthrough=0; then pass "booted from the anti-cheat entry"
+    else fail "not booted from the anti-cheat entry"; note "run: ocelado-eac boot"; fi
+    grep -q '\[integrity\]\|\[confidentiality\]' /sys/kernel/security/lockdown 2>/dev/null && pass "kernel lockdown" || fail "kernel lockdown off"
+    [ "$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)" = 1 ] && pass "kexec disabled" || fail "kexec enabled"
+    local types; types=$(cat /sys/kernel/iommu_groups/*/type 2>/dev/null | sort -u | tr '\n' ' ')
+    # the default domain is what counts: a few devices are always
+    # identity-mapped (firmware unity maps, driver quirks)
+    if [ -z "$types" ]; then fail "IOMMU not active"
+    elif [[ " $types" == *" DMA"* ]] && ! has_arg iommu.passthrough=1 && ! has_arg iommu=pt; then
+        pass "IOMMU translating (domains: $types)"
+    else fail "IOMMU in passthrough (domains: $types)"; fi
+    grep -qw bpf /sys/kernel/security/lsm 2>/dev/null && pass "BPF LSM" || fail "BPF LSM not active"
+    [ -e /sys/kernel/btf/vmlinux ] && pass "kernel BTF" || fail "kernel without BTF (update the kernel)"
+    local t; t=$(cat /proc/sys/kernel/tainted)
+    if [ "$t" = 0 ]; then pass "kernel not tainted"
+    else
+        fail "kernel tainted ($t)"
+        for f in /sys/module/*/taint; do
+            t=$(tr -d '[:space:]' < "$f" 2>/dev/null)
+            [ -n "$t" ] && note "module $(basename "$(dirname "$f")"): $t (O = out of tree, E = unsigned)"
+        done
+    fi
+
+    echo "Easy Anti-Cheat service"
+    if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then pass "easyanticheat_eos installed"
+    else fail "easyanticheat_eos not installed"; note "launch the game once and accept 'Easy Anti-Cheat service required'"; fi
+
+    echo
+    if [ "$bad" = 0 ] && [ -n "${unchecked:-}" ]; then echo "No problems found, but the boot keys were not checked: run with sudo."
+    elif [ "$bad" = 0 ]; then echo "Everything EAC Linux v2 checks is in place."
+    else echo "$bad problem(s). Fix them in that order; 'ocelado-eac install' does the software part."; fi
+    [ "$bad" = 0 ]
+}
+
+eac_install() {
+    need_root install "$@"
+    [ -d /sys/firmware/efi ] || { echo "This computer did not boot in UEFI mode; EAC v2 needs UEFI + Secure Boot." >&2; exit 1; }
+    local force='' yes='' pwstdin=''
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --force) force=1 ;;
+            --yes) yes=1 ;;
+            --mok-password-stdin) pwstdin=1 ;;
+            --) shift; break ;;
+            -*) echo "unknown option: $1" >&2; exit 2 ;;
+            *) break ;;
+        esac
+        shift
+    done
+    if grep -qi 'jupiter\|galileo' /sys/class/dmi/id/product_name 2>/dev/null; then
+        if [ -z "$force" ]; then
+            echo "Steam Deck: Easy Anti-Cheat Linux v2 does not support it (Epic)." >&2
+            exit 1
+        fi
+        cat <<'MSG'
+Steam Deck, --force: only for a Deck whose firmware was modified to enable
+Secure Boot (stock firmware lacks the Secure Boot features EAC v2 needs).
+Not supported by Epic; check the result with: ocelado-eac status
+MSG
+    fi
+    cat <<'MSG'
+Sets up this computer for games with Easy Anti-Cheat Linux v2 (Fortnite...).
+ - Machine Owner Keys (MOK) that EAC does not know are removed: kernels
+   signed only with them will not boot with Secure Boot any more.
+ - Changing Secure Boot keys changes the TPM measurements: BitLocker (a
+   Windows on this computer) or a disk unlocked by the TPM may ask for
+   their recovery key once. Have it at hand.
+ - In anti-cheat mode only signed in-kernel modules load: out-of-tree
+   drivers (DKMS/KMP, e.g. ryzen_smu, xpad-noone) are left out there.
+MSG
+    if [ -z "$yes" ]; then
+        read -r -p "Continue? [y/N] " a; case "$a" in y|Y|s|S) ;; *) exit 1 ;; esac
+    fi
+    local reboot='' mok='' fw=()
+
+    echo; echo "1/4 Anti-cheat boot entries (openSUSE kernel-default)"
+    if rpm -q ocelado-anticheat kernel-default >/dev/null 2>&1; then
+        echo "    already installed"
+    else
+        ocelado-update pkg install ocelado-anticheat kernel-default || exit 1
+        reboot=1
+    fi
+
+    echo; echo "2/4 Machine Owner Keys"
+    local tmp del=() f subj
+    tmp=$(mktemp -d)
+    (cd "$tmp" && mokutil --export >/dev/null 2>&1)
+    for f in "$tmp"/MOK-*.der; do
+        [ -e "$f" ] || continue
+        subj=$(openssl x509 -inform der -in "$f" -noout -subject -nameopt oneline 2>/dev/null | sed 's/^subject= *//')
+        case "$subj" in
+            *"openSUSE Secure Boot CA"*) echo "    keep:   $subj" ;;
+            *) echo "    remove: $subj"; del+=("$f") ;;
+        esac
+    done
+    if [ ${#del[@]} -gt 0 ]; then
+        echo "    one-time password: type it again on the blue MokManager screen"
+        echo "    at the next restart (Delete MOK -> Yes)."
+        if [ -n "$pwstdin" ]; then
+            local pw
+            IFS= read -r pw || { echo "no password on stdin" >&2; rm -rf "$tmp"; exit 1; }
+            mokutil --generate-hash="$pw" > "$tmp/pw.hash" \
+                && mokutil --delete "${del[@]}" --hash-file "$tmp/pw.hash" || { rm -rf "$tmp"; exit 1; }
+            unset pw
+        else
+            mokutil --delete "${del[@]}" || { rm -rf "$tmp"; exit 1; }
+        fi
+        reboot=1; mok=1
+    else
+        echo "    nothing to remove"
+    fi
+    rm -rf "$tmp"
+
+    echo; echo "3/4 Easy Anti-Cheat service"
+    if [ -x /usr/local/bin/easyanticheat_eos ] && systemctl cat easyanticheat_eos.service >/dev/null 2>&1; then
+        echo "    already installed"
+    else
+        local eac="${1:-}" dl=''
+        if [ -z "$eac" ]; then
+            dl=$(mktemp -d -p /var/tmp)
+            echo "    downloading from Epic: $eac_url"
+            if curl -fL --retry 3 --connect-timeout 15 -o "$dl/easyanticheat_eos_setup" "$eac_url" \
+               && [ "$(head -c4 "$dl/easyanticheat_eos_setup" | tail -c3)" = ELF ]; then
+                eac="$dl/easyanticheat_eos_setup"
+            else
+                echo "    download failed"
+            fi
+        fi
+        if [ -n "$eac" ] && [ -f "$eac" ]; then
+            echo "    installing $eac (standalone; also what Flatpak Steam/Heroic need)"
+            chmod +x "$eac" && "$eac" install standalone || { [ -n "$dl" ] && rm -rf "$dl"; exit 1; }
+            systemctl start ocelado-eac-binary.service 2>/dev/null || true
+        else
+            echo "    not installed: download it by hand from"
+            echo "      $eac_url"
+            echo "    and run: sudo ocelado-eac install <path to easyanticheat_eos_setup>"
+        fi
+        [ -n "$dl" ] && rm -rf "$dl"
+    fi
+
+    echo; echo "4/4 Firmware"
+    grep -qi enabled <<<"$(mokutil --sb-state 2>/dev/null)" || fw+=("Secure Boot (standard mode, Microsoft keys)")
+    { [ -e /dev/tpmrm0 ] && [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ]; } \
+        || fw+=("TPM 2.0 (fTPM on AMD, PTT on Intel)")
+    { [ -e /sys/firmware/acpi/tables/IVRS ] || [ -e /sys/firmware/acpi/tables/DMAR ]; } \
+        || fw+=("IOMMU (AMD-Vi / VT-d)")
+    if [ ${#fw[@]} -eq 0 ]; then
+        echo "    Secure Boot, TPM 2.0 and IOMMU are on"
+    else
+        for f in "${fw[@]}"; do echo "    enable: $f"; done
+    fi
+
+    echo
+    if [ -n "$mok" ] || [ ${#fw[@]} -gt 0 ] || [ -n "$reboot" ]; then
+        echo "Next:"
+        [ -n "$mok" ] && echo " - restart; on the blue screen: Delete MOK -> Continue -> Yes, password, Reboot"
+        [ ${#fw[@]} -gt 0 ] && echo " - enable the items above in the firmware: sudo systemctl reboot --firmware-setup"
+        echo " - then run 'ocelado-eac install' again (it skips what is done) or 'ocelado-eac boot'"
+        [ -n "$yes" ] && exit 3
+        read -r -p "Restart now? [y/N] " a
+        case "$a" in y|Y|s|S) systemctl reboot ;; esac
+        exit 3
+    else
+        [ -n "$yes" ] && { echo "All set. Restart into the anti-cheat entry with: ocelado-eac boot"; exit 0; }
+        read -r -p "All set. Restart into the anti-cheat entry now? [Y/n] " a
+        case "$a" in n|N) echo "Later: ocelado-eac boot" ;; *) boot ;; esac
+    fi
+}
+
+boot() {
+    need_root boot "$@"
+    grep -q "'$entry'" /boot/grub2/grub.cfg 2>/dev/null \
+        || { echo "No anti-cheat entry in the boot menu: run ocelado-eac install first." >&2; exit 1; }
+    grub2-editenv "$grubenv" set next_entry="$entry" || exit 1
+    echo "Restarting into Ocelado Linux (anti-cheat)... (only this once)"
+    systemctl reboot
+}
+
+case "${1:-status}" in
+    status) status ;;
+    install|setup) shift; eac_install "$@" ;;
+    boot) shift; boot "$@" ;;
+    -h|--help|help) sed -n '2,10p' "$0" | sed 's/^# \?//' ;;
+    *) echo "usage: ocelado-eac [status|install [--yes] [--mok-password-stdin] [--force] [easyanticheat_eos_setup]|boot]" >&2; exit 2 ;;
+esac

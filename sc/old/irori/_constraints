@@ -1,0 +1,12 @@
+<constraints>
+  <!-- ~1200 vendored crates plus GPUI: the build needs room and memory. -->
+  <hardware>
+    <disk>
+      <size unit="G">35</size>
+    </disk>
+    <memory>
+      <size unit="G">10</size>
+    </memory>
+    <processors>4</processors>
+  </hardware>
+</constraints>

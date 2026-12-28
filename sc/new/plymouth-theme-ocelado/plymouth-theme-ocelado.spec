@@ -1,0 +1,80 @@
+#
+# spec file for package plymouth-theme-ocelado
+#
+# Boot splash of Ocelado Linux, made from the Ocelado logo.
+#
+
+Name:           plymouth-theme-ocelado
+Version:        1.0.2
+Release:        0
+Summary:        Ocelado Linux boot splash
+License:        MIT
+URL:            https://ocelado-linux.github.io
+Source0:        ocelado-assets.tar.xz
+Source1:        ocelado.script
+# draws the images of Source0 from the logo (not used in the build)
+Source2:        make-assets.py
+BuildRequires:  suse-module-tools
+Requires:       plymouth
+# text of the disk password prompt
+Requires:       plymouth-plugin-label
+Requires:       plymouth-plugin-script
+Requires(post): plymouth
+BuildArch:      noarch
+%{?regenerate_initrd_requires}
+
+%description
+Boot splash of Ocelado Linux: the lizard of the logo draws itself, a ring
+turns while the system starts and the eye lights up when it is ready.
+
+Two themes: "ocelado" (default) and "ocelado-line", with the name, the ring
+and "Powered by openSUSE" in one line.
+
+%prep
+%setup -q -c
+
+%build
+for t in ocelado:0 ocelado-line:1; do
+    n=${t%%:*}
+    sed "s/@INLINE@/${t##*:}/" %{SOURCE1} > $n.script
+    cat > $n.plymouth <<EOF
+[Plymouth Theme]
+Name=$n
+Description=Ocelado Linux
+ModuleName=script
+
+[script]
+ImageDir=%{_datadir}/plymouth/themes/ocelado
+ScriptFile=%{_datadir}/plymouth/themes/$n/$n.script
+EOF
+done
+
+%install
+d=%{buildroot}%{_datadir}/plymouth/themes
+for n in ocelado ocelado-line; do
+    install -D -m 0644 -t $d/$n $n.plymouth $n.script
+done
+for s in 800 1080 1440; do
+    install -D -m 0644 -t $d/ocelado/$s $s/*.png
+done
+
+%post
+# default theme on the first installation only: later updates respect
+# whatever the user has chosen. It has to be here and not in %%posttrans: the
+# initrd is built by the first package of the transaction that asks for it, and
+# that can be before the %%posttrans of this one.
+if [ "$1" = 1 ]; then
+    plymouth-set-default-theme ocelado || :
+fi
+%{?regenerate_initrd_post}
+
+%posttrans
+%{?regenerate_initrd_posttrans}
+
+%files
+%dir %{_datadir}/plymouth
+%dir %{_datadir}/plymouth/themes
+%{_datadir}/plymouth/themes/ocelado
+%{_datadir}/plymouth/themes/ocelado-line
+
+%changelog
