@@ -52,13 +52,15 @@ esac
 
 # transactional-update takes its options before the command, so the command
 # is the first argument that is not an option; anything after it belongs to
-# the command itself (a "run" line of its own may well contain -c).
+# the command itself (a "run" line of its own may well contain -c). Clean-up
+# commands can go before it: the daily service runs "cleanup dup reboot".
 cmd=
 user_continue=
 for a in "$@"; do
     case "$a" in
         -c|--continue) user_continue=1 ;;
         -*) ;;
+        cleanup|cleanup-snapshots|cleanup-overlays) ;;
         *) cmd="$a"; break ;;
     esac
 done

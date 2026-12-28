@@ -12,7 +12,7 @@
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.4
 Name:           ocelado-release
-Version:        1.64
+Version:        1.65
 Release:        0
 Summary:        Ocelado Linux branding: name, logo, wallpaper and GRUB entry
 License:        MIT
@@ -75,6 +75,8 @@ Source42:       ocelado-kde-mimeapps.list
 Source43:       ocelado-games-repo
 Source44:       games.repo
 Source45:       games-repo.key
+# daily update through ocelado-update: keeps changes waiting for a reboot
+Source46:       50-ocelado-update.conf
 # /etc/ssl/cert.pem and /usr/lib/ssl/* point to the CA bundle; the brp symlink
 # check needs the target in the build root
 BuildRequires:  ca-certificates-mozilla
@@ -207,6 +209,7 @@ install -D -m 0644 %{SOURCE41} %{buildroot}%{_udevrulesdir}/90-ocelado-oxp-rgb.r
 # system extensions: unmerged during transactional-update (boo#1232614);
 # Easy Anti-Cheat binary copied out of its extension (hidden by /usr/local)
 install -D -m 0644 %{SOURCE29} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
+install -D -m 0644 %{SOURCE46} %{buildroot}%{_unitdir}/transactional-update.service.d/50-ocelado-update.conf
 # /usr/bin, not /usr/sbin: a normal user has no /usr/sbin in PATH on
 # openSUSE, and ocelado-update re-runs itself under sudo on its own.
 install -D -m 0755 %{SOURCE30} %{buildroot}%{_bindir}/ocelado-update
@@ -409,6 +412,7 @@ fi
 %{_unitdir}/ocelado-flathub.service
 %dir %{_unitdir}/transactional-update.service.d
 %{_unitdir}/transactional-update.service.d/50-ocelado-sysext.conf
+%{_unitdir}/transactional-update.service.d/50-ocelado-update.conf
 %{_bindir}/ocelado-update
 %{_sbindir}/ocelado-update
 %{_unitdir}/ocelado-eac-binary.service
