@@ -1,2 +1,2 @@
-zypper -n -q --gpg-auto-import-keys ref >/dev/null 2>&1; zypper -n in --no-recommends spec-cleaner diffutils rpm-build >/tmp/i 2>&1; echo "deps $?"; rpm -q spec-cleaner
+zypper -n -q --gpg-auto-import-keys ref >/dev/null 2>&1; zypper -n in --no-recommends spec-cleaner diffutils rpm-build >/tmp/i 2>&1; echo "deps $?"; tail -5 /tmp/i; command -v spec-cleaner || { zypper -n se spec.cleaner; zypper -n in --no-recommends diffutils "python3*-spec_cleaner" 2>&1 | tail -4; }; rpm -q spec-cleaner
 cd /w/specs; for f in */*.spec; do o=/w/out/$f; mkdir -p $(dirname $o); spec-cleaner --remove-groups --pkgconfig --perl --tex -o $o $f 2>&1 | head -5; t=$(mktemp -u); spec-cleaner --remove-groups --pkgconfig --perl --tex -o $t $o; cmp -s $t $o || echo "$f not idempotent"; done
