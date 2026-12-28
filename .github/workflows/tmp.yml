@@ -9,5 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - shell: bash {0}
         run: |
-          sudo timeout 300 bash u/s.sh 2>&1 | tail -5; echo THEEND
-          for f in v l; do base64 -w0 u/$f.mp4 | fold -w 60000 | sed "s/^/VID$f /"; echo; done
+          docker run --rm -v "$PWD/u":/w opensuse/tumbleweed timeout 300 bash /w/t.sh 2>&1; echo THEEND
