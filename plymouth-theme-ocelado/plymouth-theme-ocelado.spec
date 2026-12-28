@@ -5,7 +5,7 @@
 #
 
 Name:           plymouth-theme-ocelado
-Version:        1.0.1
+Version:        1.0.2
 Release:        0
 Summary:        Ocelado Linux boot splash
 License:        MIT
@@ -20,7 +20,6 @@ Requires:       plymouth-plugin-script
 # text of the disk password prompt
 Requires:       plymouth-plugin-label
 Requires(post): plymouth
-Requires(posttrans): plymouth
 BuildRequires:  suse-module-tools
 %{?regenerate_initrd_requires}
 
@@ -60,18 +59,16 @@ for s in 800 1080 1440; do
 done
 
 %post
-%{?regenerate_initrd_post}
 # default theme on the first installation only: later updates respect
-# whatever the user has chosen
+# whatever the user has chosen. It has to be here and not in %%posttrans: the
+# initrd is built by the first package of the transaction that asks for it, and
+# that can be before the %%posttrans of this one.
 if [ "$1" = 1 ]; then
-    touch /run/ocelado-plymouth-theme
-fi
-
-%posttrans
-if [ -e /run/ocelado-plymouth-theme ]; then
-    rm -f /run/ocelado-plymouth-theme
     plymouth-set-default-theme ocelado || :
 fi
+%{?regenerate_initrd_post}
+
+%posttrans
 %{?regenerate_initrd_posttrans}
 
 %files
