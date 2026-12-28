@@ -1,5 +1,5 @@
 #!/bin/bash
-exec >/dev/ttyS0 2>&1
+mkdir -p /var/lib/otest; exec >>/var/lib/otest/log 2>&1
 o() { echo "OT| $*"; }
 S=/var/lib/otest; mkdir -p $S; n=$(cat $S/n 2>/dev/null || echo 0); echo $((n+1)) > $S/n
 bt() { findmnt --target / --raw -n -o FSROOT --first-only --direction backward --types btrfs | sed 's|.*\.snapshots/\([0-9]*\)/snapshot.*|\1|'; }
@@ -24,4 +24,4 @@ if [ $n = 1 ]; then
   D=$(df); transactional-update rollback $B >/dev/null 2>&1; systemctl start transactional-update.service; st "FIX nothing pending, only update"
   transactional-update rollback $D >/dev/null 2>&1; st "back"; ausearch -m avc -ts boot 2>/dev/null | grep -i "ocelado\|transactional" | head -5; sync; systemctl reboot; exit
 fi
-o "final boot: booted=$(bt) default=$(df) $(rpm -q odummy opick | tr '\n' ' ') failed units: $(systemctl --failed --no-legend | wc -l)"; o DONE; sync; systemctl poweroff
+o "final boot: booted=$(bt) default=$(df) $(rpm -q odummy opick | tr '\n' ' ') failed units: $(systemctl --failed --no-legend | wc -l)"; o DONE; systemctl stop serial-getty@ttyS0; sleep 2; sed "s/^/LOG /" /var/lib/otest/log > /dev/ttyS0; sync; sleep 2; systemctl poweroff
