@@ -1,17 +1,12 @@
-name: tmp vm
+name: tmp published
 on: {push: {branches: [tmp-growser-inspect]}}
 permissions: {contents: read}
 jobs:
   i:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - shell: bash {0}
         run: |
-          docker run --rm -v "$PWD/vm":/w opensuse/tumbleweed bash /w/build.sh 2>&1
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm
-          curl -sSfL -o m.qcow2 https://download.opensuse.org/tumbleweed/appliances/openSUSE-MicroOS.x86_64-ContainerHost-kvm-and-xen.qcow2; ls -la m.qcow2
-          (cd vm/www && python3 -m http.server 8000 >/dev/null 2>&1 &)
-          timeout 900 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -drive file=m.qcow2,if=virtio -nic user,model=virtio -display none -serial file:ser.log -fw_cfg name=opt/org.opensuse.combustion/script,file=vm/combustion; echo "qemu $?"
-          tr -d '\r' < ser.log | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > s2.log; grep -nE "LOG" s2.log; echo THEEND
+          docker run --rm -v "$PWD/sc":/w opensuse/tumbleweed bash /w/c.sh 2>&1; echo THEEND
