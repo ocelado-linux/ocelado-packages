@@ -4,7 +4,7 @@
 # so the source tarball and the ~1200 vendored crates are made here and
 # uploaded. VER is bumped by .github/workflows/update-upstreams.yml.
 set -euo pipefail
-VER=1.6.8
+VER=1.7.0
 URL=https://github.com/irori-app/irori.git
 dst=$1
 
