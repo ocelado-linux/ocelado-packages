@@ -12,7 +12,7 @@
 # Ocelado Linux release shown in os-release (IMAGE_VERSION)
 %define ocelado_version 0.4
 Name:           ocelado-release
-Version:        1.65
+Version:        1.66
 Release:        0
 Summary:        Ocelado Linux branding: name, logo, wallpaper and GRUB entry
 License:        MIT
