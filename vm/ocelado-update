@@ -70,7 +70,23 @@ case "$cmd" in
     dup|up|patch|pkg|run|shell|migration|initrd|grub.cfg|bootloader|kdump) continuable=1 ;;
     *) continuable= ;;
 esac
+build="$continuable"
 [ -n "$user_continue" ] && continuable=
+
+# One at a time. The extensions have to stay unmerged until the update that
+# is running ends: a second one (the daily service, for instance) must not
+# merge them back in the middle. Exit code 75: busy, try again later.
+lock=/run/ocelado-update.lock
+exec 9>"$lock"
+if ! flock -n 9; then
+    case "$build $* " in
+        1*|*" cleanup"*|*" rollback "*|*" apply "*)
+            echo "ocelado-update: another update is running, try again when it ends." >&2
+            exit 75 ;;
+        *)  # help, status...: nothing to unmerge
+            exec transactional-update "$@" 9>&- ;;
+    esac
+fi
 
 if [ -n "$continuable" ] && [ -z "$no_continue" ]; then
     # same way transactional-update itself reads them
@@ -97,12 +113,15 @@ if [ "$cmd" = dup ] && [ -x "$games" ] && [ ! -e /etc/ocelado/games-repo.done ];
     [ "$last" = dup ] && set -- "$@" run "$games" --import
 fi
 
+# keep going after Ctrl+C or a stop request, to merge the extensions back
+trap : INT TERM HUP
 merged=
 if findmnt -n -t overlay /usr >/dev/null 2>&1; then
     merged=1
-    systemd-sysext unmerge
+    systemd-sysext unmerge 9>&-
 fi
-transactional-update "$@"
+# 9>&-: nothing left running by a package may keep the lock
+transactional-update "$@" 9>&-
 rc=$?
-[ -n "$merged" ] && systemd-sysext merge
+[ -n "$merged" ] && systemd-sysext merge 9>&-
 exit $rc

@@ -14,4 +14,4 @@ jobs:
           curl -sSfL -o m.qcow2 https://download.opensuse.org/tumbleweed/appliances/openSUSE-MicroOS.x86_64-ContainerHost-kvm-and-xen.qcow2; ls -la m.qcow2
           (cd vm/www && python3 -m http.server 8000 >/dev/null 2>&1 &)
           timeout 900 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -drive file=m.qcow2,if=virtio -nic user,model=virtio -display none -serial file:ser.log -fw_cfg name=opt/org.opensuse.combustion/script,file=vm/combustion; echo "qemu $?"
-          tr -d '\r' < ser.log | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > s2.log; grep -nE "LOG (OT|ocelado|Exec)|denied" s2.log; echo THEEND
+          tr -d '\r' < ser.log | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > s2.log; grep -nE "LOG" s2.log; echo THEEND
