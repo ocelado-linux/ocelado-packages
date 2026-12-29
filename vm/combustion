@@ -22,7 +22,7 @@ if [ $n = 1 ]; then
   o "ext: $(ov) $(cat /usr/share/otx/f)"
   curl -s http://10.0.2.2:8000/old-update -o /var/lib/otest/old; chmod 755 /var/lib/otest/old; chcon -t bin_t /var/lib/otest/old
   race() { # name script
-    $2 pkg install opick >/dev/null 2>&1; $2 run sleep 25 >/tmp/man 2>&1 & M=$!
+    $2 --non-interactive pkg install opick >/tmp/pk 2>&1; o "$1 pkg rc=$?"; st "$1 pkg"; $2 run sleep 25 >/tmp/man 2>&1 & M=$!
     sleep 12; o "$1 during manual, before service: $(ov)"; systemctl start transactional-update.service; o "$1 service $(systemctl show -p Result,ExecMainStatus transactional-update.service | tr '\n' ' ')"
     o "$1 during manual, after service: $(ov)"; wait $M; o "$1 manual rc=$? ext after: $(ov)"; tail -3 /tmp/man; st "$1"; }
   mkdir -p /etc/systemd/system/transactional-update.service.d
