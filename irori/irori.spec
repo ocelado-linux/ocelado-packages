@@ -85,6 +85,10 @@ export CARGO_HOME="$PWD/.cargo-home"
 export CARGO_NET_OFFLINE=true
 export CARGO_PROFILE_RELEASE_STRIP=false
 export CARGO_PROFILE_RELEASE_DEBUG=line-tables-only
+# upstream's release profile (fat LTO in one unit) needs more than the 16 GB of
+# the OBS workers since 1.7: use the LTO settings of its "profiling" profile
+export CARGO_PROFILE_RELEASE_LTO=thin
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 # rust-toolchain.toml pins a channel rustup would fetch; the distro toolchain
 # is what this builds with
 export RUSTUP_TOOLCHAIN=
